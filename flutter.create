@@ -1,0 +1,3 @@
+cd "D:\ApP\One Zero Three App"
+flutter create .App Name: One Zero Three
+Package: com.onezerothree.store

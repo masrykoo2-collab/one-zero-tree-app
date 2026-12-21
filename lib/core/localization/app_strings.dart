@@ -1,0 +1,202 @@
+import 'package:material_ui/material_ui.dart';
+
+class AppStrings {
+  const AppStrings._(this.isArabic);
+
+  factory AppStrings.of(BuildContext context) {
+    return AppStrings._(Localizations.localeOf(context).languageCode == 'ar');
+  }
+
+  final bool isArabic;
+
+  String _text(String arabic, String english) => isArabic ? arabic : english;
+
+  String get appName => _text('وان زيرو ثري', 'One Zero Three');
+  String get tagline => _text(
+    'إكسسوارات الهاتف ومعدات صناعة المحتوى',
+    'Mobile accessories & creator gear',
+  );
+  String get home => _text('الرئيسية', 'Home');
+  String get categories => _text('الفئات', 'Categories');
+  String get whatsapp => 'WhatsApp';
+  String get cart => _text('السلة', 'Cart');
+  String get account => _text('حسابي', 'Account');
+  String get search => _text('بحث', 'Search');
+  String get searchHint => _text('ابحث عن المنتجات...', 'Search products...');
+  String get searchPopular => _text('عمليات بحث شائعة', 'Popular searches');
+  String get newArrivals => _text('وصل حديثًا', 'New arrivals');
+  String get viewAll => _text('عرض الكل', 'View all');
+  String get creators => _text('اختيارات صنّاع المحتوى', 'Creator essentials');
+  String get partners => _text('شركاؤنا', 'Our partners');
+  String get categoriesTitle => _text('تسوّق حسب الفئة', 'Shop by category');
+  String get allCategories => _text('جميع الفئات', 'All categories');
+  String get homeCategoriesEmptyTitle =>
+      _text('لا توجد فئات متاحة حاليًا', 'No categories available yet');
+  String get homeCategoriesEmptyBody => _text(
+    'ستظهر الفئات هنا عند توفير بيانات المتجر.',
+    'Categories will appear here when store data is available.',
+  );
+  String get homeProductsEmptyTitle =>
+      _text('لا توجد منتجات للعرض حاليًا', 'No products to show yet');
+  String get homeProductsEmptyBody => _text(
+    'ستظهر المنتجات بعد ربط كتالوج المتجر.',
+    'Products will appear when the store catalog is connected.',
+  );
+  String get partnerAssetsPending => _text(
+    'ستظهر شعارات الشركاء بعد توفير الأصول المعتمدة.',
+    'Partner logos will appear when approved brand assets are available.',
+  );
+  String get exploreCategory => _text('استكشف الفئة', 'Explore category');
+  String homeSlideLabel(int number, int total) =>
+      _text('الشريحة $number من $total', 'Slide $number of $total');
+  String get products => _text('المنتجات', 'Products');
+  String get details => _text('تفاصيل المنتج', 'Product details');
+  String get description => _text('الوصف', 'Description');
+  String get specifications => _text('المواصفات', 'Specifications');
+  String get videoReview => _text('مراجعة فيديو', 'Video review');
+  String get inStock => _text('متوفر', 'In stock');
+  String get outOfStock => _text('نفد المخزون', 'Out of stock');
+  String get quantityLimit =>
+      _text('الحد الأقصى للكمية 99.', 'The maximum quantity is 99.');
+  String get addToCart => _text('أضف إلى السلة', 'Add to cart');
+  String get addedToCart => _text('تمت الإضافة إلى السلة', 'Added to cart');
+  String get chooseBrand => _text('العلامة التجارية', 'Brand');
+  String get allBrands => _text('الكل', 'All');
+  String get price => _text('السعر التجريبي', 'Demo price');
+  String get demoNotice => _text(
+    'بيانات المنتجات والأسعار والمخزون تجريبية',
+    'Demo products, stock, and prices',
+  );
+  String get emptyCartTitle => _text('سلتك فارغة', 'Your cart is empty');
+  String get emptyCartBody => _text(
+    'اكتشف المنتجات وأضف ما يناسبك.',
+    'Browse the catalog to add items.',
+  );
+  String get browseProducts => _text('استكشف المنتجات', 'Browse products');
+  String get quantity => _text('الكمية', 'Quantity');
+  String get subtotal => _text('المجموع الفرعي', 'Subtotal');
+  String get delivery => _text('التوصيل', 'Delivery');
+  String get calculatedLater => _text('يحدد لاحقًا', 'Calculated later');
+  String get total => _text('الإجمالي التجريبي', 'Demo total');
+  String get remove => _text('حذف', 'Remove');
+  String get checkout => _text('متابعة الطلب', 'Continue to checkout');
+  String get checkoutTitle => _text('إتمام الطلب', 'Checkout');
+  String get contactDetails => _text('بيانات التواصل', 'Contact details');
+  String get fullName => _text('الاسم بالكامل', 'Full name');
+  String get phoneNumber => _text('رقم الهاتف', 'Phone number');
+  String get address => _text('العنوان', 'Address');
+  String get notes => _text('ملاحظات اختيارية', 'Optional notes');
+  String get sendOrder =>
+      _text('إرسال الطلب عبر واتساب', 'Send order on WhatsApp');
+  String get requiredField =>
+      _text('هذا الحقل مطلوب', 'This field is required');
+  String get invalidPhone =>
+      _text('أدخل رقم هاتف صحيحًا', 'Enter a valid phone number');
+  String get whatsappNotConfigured => _text(
+    'رقم واتساب المتجر غير مهيأ في هذا الإصدار.',
+    'Store WhatsApp is not configured in this build.',
+  );
+  String get draftSaved => _text(
+    'حُفظ الطلب محليًا كمسودة تجريبية.',
+    'Demo order draft saved locally.',
+  );
+  String get searchResults => _text('نتائج البحث', 'Search results');
+  String get noResults => _text('لا توجد نتائج مطابقة', 'No matching results');
+  String get tryAnotherSearch =>
+      _text('جرّب كلمة بحث أخرى.', 'Try a different search term.');
+  String get categoryCountDemo => _text('عدد تجريبي', 'Demo count');
+  String get soon => _text('قريبًا', 'Coming soon');
+  String get productUnavailable =>
+      _text('المنتج غير متاح', 'Product unavailable');
+  String get creatorsDescription => _text(
+    'معدات عملية تساعدك على صناعة محتوى أفضل.',
+    'Tools to help you create with confidence.',
+  );
+  String get creatorAudio => _text('صوت', 'Audio');
+  String get creatorStands => _text('حوامل', 'Stands');
+  String get creatorLighting => _text('إضاءة', 'Lighting');
+  String get searchTermMic => _text('ميكروفون', 'Microphone');
+  String get searchTermAudio => _text('صوت', 'Audio');
+  String get searchTermTripod => _text('حامل', 'Tripod');
+  String get searchTermLight => _text('إضاءة', 'Lighting');
+  String get trackOrder => _text('تتبع الطلب', 'Track order');
+  String get orderNumber => _text('رقم الطلب', 'Order number');
+  String get track => _text('تتبع', 'Track');
+  String get trackingNotConfigured => _text(
+    'خدمة تتبع الطلبات غير مربوطة بعد.',
+    'Order tracking is not connected yet.',
+  );
+  String get orderReceived => _text('تم استلام الطلب', 'Order received');
+  String get orderConfirmed => _text('تم التأكيد', 'Confirmed');
+  String get orderPreparing => _text('جاري التجهيز', 'Preparing');
+  String get orderOutForDelivery => _text('خرج للتوصيل', 'Out for delivery');
+  String get orderDelivered => _text('تم التوصيل', 'Delivered');
+  String get guestTitle => _text('مرحبًا بك', 'Welcome');
+  String get guestDescription => _text(
+    'تابع طلباتك واحفظ منتجاتك المفضلة.',
+    'Track orders and save favorites.',
+  );
+  String get continueAsGuest => _text('المتابعة كضيف', 'Continue as guest');
+  String get googleSignInUnavailable =>
+      _text('تسجيل الدخول غير مهيأ بعد', 'Sign-in is not configured yet');
+  String get myOrders => _text('طلباتي', 'My orders');
+  String get favorites => _text('المفضلة', 'Favorites');
+  String get language => _text('اللغة', 'Language');
+  String get arabic => _text('العربية', 'Arabic');
+  String get english => _text('English', 'English');
+  String get contactUs => _text('تواصل معنا', 'Contact us');
+  String get noFavorites => _text('لا توجد منتجات مفضلة', 'No favorites yet');
+  String get accountGuest => _text('تتصفح كضيف', 'Browsing as guest');
+  String get heroTitle => _text('أدواتك، بطريقتك', 'Your gear, your way');
+  String get heroDescription => _text(
+    'اكتشف أساسيات الهاتف وصناعة المحتوى.',
+    'Discover mobile and creator essentials.',
+  );
+  String get heroCreatorTitle =>
+      _text('صوت أوضح لمحتواك', 'Clearer sound for your content');
+  String get heroCreatorDescription => _text(
+    'استعرض معدات الصوت والتسجيل.',
+    'Explore audio and recording gear.',
+  );
+  String get heroStudioTitle =>
+      _text('جهّز مساحة الإبداع', 'Set up your creative space');
+  String get heroStudioDescription => _text(
+    'إضاءة وحوامل ضمن كتالوج المعاينة.',
+    'Lighting and stands in the demo catalog.',
+  );
+  String get demoBrand => _text('علامة تجريبية', 'Demo brand');
+  String get favorite => _text('إضافة إلى المفضلة', 'Add to favorites');
+  String get removeFavorite =>
+      _text('إزالة من المفضلة', 'Remove from favorites');
+  String get errorTitle => _text('حدث خطأ', 'Something went wrong');
+  String get retry => _text('إعادة المحاولة', 'Retry');
+  String get loading => _text('جارٍ التحميل', 'Loading');
+  String get close => _text('إغلاق', 'Close');
+  String get onboardingSkip => _text('تخطي', 'Skip');
+  String get onboardingContinue => _text('متابعة', 'Continue');
+  String get onboardingFinish => _text('ابدأ التصفح', 'Start browsing');
+  String get onboardingFirstTitle =>
+      _text('اكتشف ما يناسبك', 'Explore what fits you');
+  String get onboardingFirstDescription => _text(
+    'تصفّح الفئات والمنتجات في مكان واحد.',
+    'Browse categories and products in one place.',
+  );
+  String get onboardingSecondTitle =>
+      _text('تعرّف على التفاصيل', 'Get to know the details');
+  String get onboardingSecondDescription => _text(
+    'راجع صور المنتج ومواصفاته قبل الاختيار.',
+    'Review product images and specifications before choosing.',
+  );
+  String get onboardingThirdTitle =>
+      _text('نظّم اختياراتك', 'Keep your choices organized');
+  String get onboardingThirdDescription => _text(
+    'أضف ما يعجبك إلى السلة وراجع اختياراتك بسهولة.',
+    'Add items to your cart and review your choices with ease.',
+  );
+  String onboardingPageStatus(int page, int total) =>
+      _text('الصفحة $page من $total', 'Page $page of $total');
+  String get onboardingSaveFailed => _text(
+    'تعذر حفظ الإعداد. حاول مرة أخرى.',
+    'Could not save your preference. Please try again.',
+  );
+}
