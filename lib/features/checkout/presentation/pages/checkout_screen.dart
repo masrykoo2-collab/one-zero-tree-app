@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_strings.dart';
@@ -10,10 +9,13 @@ import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/application/cart_provider.dart';
 import '../../../../features/cart/domain/entities/cart_line.dart';
+import '../../../../features/cart/presentation/pages/cart_screen.dart'
+    show freeShippingThresholdEgp, moneyText, shippingForSubtotal;
 import '../../../../shared/widgets/app_header.dart';
-import '../../../../shared/widgets/demo_data_notice.dart';
+import '../../../../shared/widgets/app_image.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/widgets/responsive_content.dart';
 import '../../application/order_draft_provider.dart';
 import '../../domain/entities/order_draft.dart';
 
@@ -45,7 +47,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final lines = ref.watch(cartProvider);
-    final total = ref.watch(cartTotalProvider);
+    final subtotal = ref.watch(cartTotalProvider);
+    final shipping = shippingForSubtotal(subtotal);
+    final grandTotal = subtotal + shipping;
 
     return Scaffold(
       body: SafeArea(
@@ -65,55 +69,81 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       actionLabel: strings.browseProducts,
                       onAction: () => context.go('/home'),
                     )
-                  : Form(
-                      key: _formKey,
-                      child: ListView(
-                        padding: const EdgeInsets.all(AppSpacing.medium),
-                        children: [
-                          const DemoDataNotice(),
-                          const SizedBox(height: AppSpacing.medium),
-                          Text(
-                            strings.contactDetails,
-                            style: Theme.of(context).textTheme.titleLarge,
+                  : ResponsiveContent(
+                      maxWidth: 760,
+                      padding: EdgeInsets.zero,
+                      child: Form(
+                        key: _formKey,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.medium,
+                            AppSpacing.xSmall,
+                            AppSpacing.medium,
+                            AppSpacing.large,
                           ),
-                          const SizedBox(height: AppSpacing.small),
-                          _buildField(
-                            label: strings.fullName,
-                            controller: _nameController,
-                            validator: (value) =>
-                                value == null || value.trim().isEmpty
-                                ? strings.requiredField
-                                : null,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          _buildField(
-                            label: strings.phoneNumber,
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            validator: _validatePhone,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          _buildField(
-                            label: strings.address,
-                            controller: _addressController,
-                            validator: (value) =>
-                                value == null || value.trim().isEmpty
-                                ? strings.requiredField
-                                : null,
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.small),
-                          _buildField(
-                            label: strings.notes,
-                            controller: _notesController,
-                            maxLines: 3,
-                            textInputAction: TextInputAction.done,
-                          ),
-                          const SizedBox(height: AppSpacing.large),
-                          _OrderSummary(lines: lines, total: total),
-                        ],
+                          children: [
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(
+                                  AppSpacing.medium,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      strings.contactDetails,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                    const SizedBox(height: AppSpacing.small),
+                                    _buildField(
+                                      label: strings.fullName,
+                                      controller: _nameController,
+                                      validator: (value) =>
+                                          value == null || value.trim().isEmpty
+                                          ? strings.requiredField
+                                          : null,
+                                      textInputAction: TextInputAction.next,
+                                    ),
+                                    const SizedBox(height: AppSpacing.small),
+                                    _buildField(
+                                      label: strings.phoneNumber,
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
+                                      validator: _validatePhone,
+                                      textInputAction: TextInputAction.next,
+                                    ),
+                                    const SizedBox(height: AppSpacing.small),
+                                    _buildField(
+                                      label: strings.address,
+                                      controller: _addressController,
+                                      validator: (value) =>
+                                          value == null || value.trim().isEmpty
+                                          ? strings.requiredField
+                                          : null,
+                                      textInputAction: TextInputAction.next,
+                                    ),
+                                    const SizedBox(height: AppSpacing.small),
+                                    _buildField(
+                                      label: strings.notes,
+                                      controller: _notesController,
+                                      maxLines: 3,
+                                      textInputAction: TextInputAction.done,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.small),
+                            _OrderSummary(
+                              lines: lines,
+                              subtotal: subtotal,
+                              shipping: shipping,
+                              grandTotal: grandTotal,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
             ),
@@ -130,7 +160,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   label: strings.sendOrder,
                   icon: Icons.chat_outlined,
                   isLoading: _saving,
-                  onPressed: _saving ? null : () => _submit(lines, total),
+                  onPressed: _saving
+                      ? null
+                      : () => _submit(lines, subtotal, shipping, grandTotal),
                 ),
               ),
             ),
@@ -162,28 +194,35 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return null;
   }
 
-  Future<void> _submit(List<CartLine> lines, int total) async {
+  Future<void> _submit(
+    List<CartLine> lines,
+    int subtotal,
+    int shipping,
+    int grandTotal,
+  ) async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _saving = true);
     final strings = AppStrings.of(context);
     final locale = Localizations.localeOf(context);
+    final now = DateTime.now().toUtc();
     final draft = OrderDraft(
-      id: DateTime.now().toUtc().microsecondsSinceEpoch.toString(),
-      createdAt: DateTime.now().toUtc(),
+      id: now.microsecondsSinceEpoch.toString(),
+      createdAt: now,
       fullName: _nameController.text.trim(),
       phoneNumber: _phoneController.text.trim(),
       address: _addressController.text.trim(),
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
-      demoTotal: total,
+      // الإجمالي النهائي شامل الشحن، زي الموقع.
+      total: grandTotal,
       items: [
         for (final line in lines)
           OrderDraftItem(
             productId: line.product.id,
             quantity: line.quantity,
-            demoUnitPrice: line.product.demoPrice,
+            unitPrice: line.product.price,
           ),
       ],
     );
@@ -196,13 +235,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         return;
       }
 
-      final totalText = NumberFormat.decimalPattern(locale.toLanguageTag())
-          .format(total);
+      final ar = strings.isArabic;
+      String money(int amount) => moneyText(context, amount);
       final message = [
-        '${strings.checkoutTitle} — ${draft.id}',
+        ar
+            ? 'طلب جديد من تطبيق One Zero Three'
+            : 'New order from the One Zero Three app',
+        '${ar ? 'رقم الطلب' : 'Order number'}: ${draft.id}',
+        '',
+        ar ? 'المنتجات:' : 'Items:',
         for (final line in lines)
-          '${line.product.nameFor(locale)} × ${line.quantity}',
-        '${strings.total}: $totalText (${strings.price})',
+          '- ${line.product.nameFor(locale)} × ${line.quantity} '
+              '(${money(line.product.price)} × ${line.quantity} = ${money(line.total)})',
+        '',
+        '${strings.subtotal}: ${money(subtotal)}',
+        '${ar ? 'الشحن' : 'Shipping'}: '
+            '${shipping == 0 ? (ar ? 'مجاني' : 'Free') : money(shipping)}',
+        '${ar ? 'الإجمالي النهائي' : 'Grand total'}: ${money(grandTotal)}',
+        '',
         '${strings.fullName}: ${draft.fullName}',
         '${strings.phoneNumber}: ${draft.phoneNumber}',
         '${strings.address}: ${draft.address}',
@@ -225,17 +275,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 }
 
 class _OrderSummary extends StatelessWidget {
-  const _OrderSummary({required this.lines, required this.total});
+  const _OrderSummary({
+    required this.lines,
+    required this.subtotal,
+    required this.shipping,
+    required this.grandTotal,
+  });
 
   final List<CartLine> lines;
-  final int total;
+  final int subtotal;
+  final int shipping;
+  final int grandTotal;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final number = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).format(total);
+    final locale = Localizations.localeOf(context);
+    final remainingForFreeShipping = freeShippingThresholdEgp - subtotal;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.medium),
@@ -243,50 +300,125 @@ class _OrderSummary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              strings.checkoutTitle,
+              strings.isArabic ? 'ملخص الطلب' : 'Order summary',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.small),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xSmall),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${line.product.nameFor(Localizations.localeOf(context))} × ${line.quantity}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+            for (final line in lines) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 52,
+                    child: AppImage(
+                      imageUrl: line.product.imageUrl,
+                      aspectRatio: 1,
+                      fit: BoxFit.contain,
+                      icon: Icons.devices_other_outlined,
                     ),
-                    Text(
-                      NumberFormat.decimalPattern(
-                        Localizations.localeOf(context).toLanguageTag(),
-                      ).format(line.total),
+                  ),
+                  const SizedBox(width: AppSpacing.small),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          line.product.nameFor(locale),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        Text(
+                          '${moneyText(context, line.product.price)} × ${line.quantity}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.secondaryText),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: AppSpacing.xSmall),
+                  Text(
+                    moneyText(context, line.total),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.small),
+            ],
             const Divider(height: AppSpacing.large),
-            Row(
-              children: [
-                Expanded(child: Text(strings.total)),
-                Text(
-                  number,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: AppColors.primary),
-                ),
-              ],
+            _SummaryRow(
+              label: strings.subtotal,
+              value: moneyText(context, subtotal),
             ),
             const SizedBox(height: AppSpacing.xSmall),
-            Text(
-              strings.price,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppColors.secondaryText),
+            _SummaryRow(
+              label: strings.isArabic ? 'الشحن' : 'Shipping',
+              value: shipping == 0
+                  ? (strings.isArabic ? 'مجاني' : 'Free')
+                  : moneyText(context, shipping),
+              valueColor: shipping == 0 ? AppColors.primary : null,
+            ),
+            if (shipping > 0 && remainingForFreeShipping > 0) ...[
+              const SizedBox(height: AppSpacing.xSmall),
+              Text(
+                strings.isArabic
+                    ? 'باقي ${moneyText(context, remainingForFreeShipping)} على الشحن المجاني'
+                    : '${moneyText(context, remainingForFreeShipping)} away from free shipping',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.primaryHover,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const Divider(height: AppSpacing.large),
+            _SummaryRow(
+              label: strings.isArabic ? 'الإجمالي النهائي' : 'Grand total',
+              value: moneyText(context, grandTotal),
+              emphasized: true,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final bool emphasized;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = emphasized
+        ? Theme.of(context).textTheme.titleMedium
+        : Theme.of(context).textTheme.bodyMedium;
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: style)),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: style?.copyWith(
+              color:
+                  valueColor ??
+                  (emphasized ? AppColors.primary : AppColors.primaryText),
+              fontWeight: emphasized || valueColor != null
+                  ? FontWeight.w700
+                  : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

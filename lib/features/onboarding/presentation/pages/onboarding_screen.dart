@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_motion.dart';
+import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../application/onboarding_providers.dart';
@@ -88,9 +90,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final strings = AppStrings.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pages = [
-      (strings.onboardingFirstTitle, strings.onboardingFirstDescription),
-      (strings.onboardingSecondTitle, strings.onboardingSecondDescription),
-      (strings.onboardingThirdTitle, strings.onboardingThirdDescription),
+      (
+        strings.onboardingFirstTitle,
+        strings.onboardingFirstDescription,
+        'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
+      ),
+      (
+        strings.onboardingSecondTitle,
+        strings.onboardingSecondDescription,
+        'https://wan-zero-three.vercel.app/images/homepage/Slider2.png',
+      ),
+      (
+        strings.onboardingThirdTitle,
+        strings.onboardingThirdDescription,
+        'https://wan-zero-three.vercel.app/images/homepage/Slider3.png',
+      ),
     ];
 
     return Scaffold(
@@ -100,18 +114,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(
                 AppSpacing.medium,
-                AppSpacing.xSmall,
+                AppSpacing.small,
                 AppSpacing.medium,
                 0,
               ),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: _isCompleting
-                      ? null
-                      : () => unawaited(_completeOnboarding()),
-                  child: Text(strings.onboardingSkip),
-                ),
+              child: Row(
+                children: [
+                  Image.network(
+                    'https://wan-zero-three.vercel.app/images/logo.png',
+                    height: 40,
+                    errorBuilder: (context, error, stackTrace) => Text(
+                      strings.appName,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  OutlinedButton.icon(
+                    onPressed: _isCompleting
+                        ? null
+                        : () => unawaited(_completeOnboarding()),
+                    icon: const Icon(Icons.skip_next_rounded, size: 18),
+                    label: Text(strings.onboardingSkip),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppColors.card,
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.cardBorder),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.pillBorderRadius,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -126,6 +162,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     page: index,
                     title: page.$1,
                     description: page.$2,
+                    imageUrl: page.$3,
                   );
                 },
               ),

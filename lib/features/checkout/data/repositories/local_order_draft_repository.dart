@@ -26,13 +26,13 @@ class LocalOrderDraftRepository {
         'phoneNumber': draft.phoneNumber,
         'address': draft.address,
         'notes': draft.notes,
-        'demoTotal': draft.demoTotal,
+        'total': draft.total,
         'items': [
           for (final item in draft.items)
             {
               'productId': item.productId,
               'quantity': item.quantity,
-              'demoUnitPrice': item.demoUnitPrice,
+              'unitPrice': item.unitPrice,
             },
         ],
       }),

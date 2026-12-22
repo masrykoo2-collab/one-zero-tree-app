@@ -36,9 +36,8 @@ class AppBrandMark extends StatelessWidget {
               strings.tagline,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.secondaryText,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: AppColors.secondaryText),
             ),
           ],
         ],

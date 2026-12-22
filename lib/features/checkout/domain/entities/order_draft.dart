@@ -6,7 +6,7 @@ class OrderDraft {
     required this.phoneNumber,
     required this.address,
     required this.items,
-    required this.demoTotal,
+    required this.total,
     this.notes,
   });
 
@@ -16,7 +16,7 @@ class OrderDraft {
   final String phoneNumber;
   final String address;
   final List<OrderDraftItem> items;
-  final int demoTotal;
+  final int total;
   final String? notes;
 }
 
@@ -24,10 +24,10 @@ class OrderDraftItem {
   const OrderDraftItem({
     required this.productId,
     required this.quantity,
-    required this.demoUnitPrice,
+    required this.unitPrice,
   });
 
   final String productId;
   final int quantity;
-  final int demoUnitPrice;
+  final int unitPrice;
 }

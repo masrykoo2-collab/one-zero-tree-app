@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,12 +13,14 @@ class OnboardingPageContent extends StatelessWidget {
     required this.page,
     required this.title,
     required this.description,
+    required this.imageUrl,
     super.key,
   });
 
   final int page;
   final String title;
   final String description;
+  final String imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +31,12 @@ class OnboardingPageContent extends StatelessWidget {
         final availableHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight
             : MediaQuery.sizeOf(context).height;
-        final illustrationSize = (availableHeight * 0.46)
-            .clamp(156.0, 264.0)
+        final imageWidth = math
+            .min(
+              constraints.maxWidth - AppSpacing.large * 2,
+              math.min(availableHeight * 0.44, 320.0),
+            )
+            .clamp(180.0, 320.0)
             .toDouble();
 
         final content = SingleChildScrollView(
@@ -42,7 +50,11 @@ class OnboardingPageContent extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  OnboardingIllustration(page: page, size: illustrationSize),
+                  OnboardingIllustration(
+                    page: page,
+                    imageUrl: imageUrl,
+                    width: imageWidth,
+                  ),
                   const SizedBox(height: AppSpacing.large),
                   Text(
                     title,

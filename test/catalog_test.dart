@@ -1,31 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:one_zero_three_app/features/products/data/repositories/demo_catalog_repository.dart';
+import 'catalog_fixture.dart';
 
 void main() {
-  const repository = DemoCatalogRepository();
+  final catalog = loadCatalogFixture();
 
-  test('search matches Arabic and English catalog content', () {
-    expect(repository.search('ميكروفون'), hasLength(1));
-    expect(repository.search('tripod'), hasLength(1));
-    expect(repository.search('  '), isEmpty);
+  test('real catalog sample has 13 categories and real products', () {
+    expect(catalog.categories, hasLength(13));
+    expect(catalog.products.length, greaterThan(50));
+    expect(catalog.products.every((p) => p.price > 0), isTrue);
+    expect(catalog.products.every((p) => p.imageUrl != null), isTrue);
+  });
+
+  test('search matches Arabic catalog content', () {
+    expect(catalog.search('كيسونلي'), isNotEmpty);
+    expect(catalog.search('  '), isEmpty);
   });
 
   test('category results remain limited to the requested category', () {
-    final chargingProducts = repository.getProductsForCategory('charging');
-
-    expect(chargingProducts, hasLength(2));
-    expect(
-      chargingProducts.every((product) => product.categoryId == 'charging'),
-      isTrue,
-    );
-  });
-
-  test('demo catalog includes unavailable products without removing them', () {
-    final unavailable = repository.getProducts().where(
-      (product) => !product.inStock,
-    );
-
-    expect(unavailable, hasLength(1));
+    final speakers = catalog.productsForCategory('speakers');
+    expect(speakers, isNotEmpty);
+    expect(speakers.every((p) => p.categoryId == 'speakers'), isTrue);
   });
 }

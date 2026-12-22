@@ -61,7 +61,7 @@ class HomeProductCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: AppSpacing.xSmall),
-              ProductPrice(amount: product.demoPrice, emphasized: true),
+              ProductPrice(amount: product.price, emphasized: true),
               const SizedBox(height: AppSpacing.xSmall),
               Row(
                 children: [

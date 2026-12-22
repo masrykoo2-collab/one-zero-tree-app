@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:one_zero_three_app/app/app.dart';
 import 'package:one_zero_three_app/app/router/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:one_zero_three_app/features/products/application/catalog_providers.dart';
+
+import 'catalog_fixture.dart';
 
 Future<void> loadFonts() async {
   final arabic = FontLoader('IBM Plex Sans Arabic');
@@ -29,6 +32,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await loadFonts();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => Directory.systemTemp.path,
+        );
   });
 
   final pages = <String, String>{
@@ -38,8 +46,8 @@ void main() {
     '03b-home-categories': '/home',
     '03c-home-offers': '/home',
     '04-categories': '/categories',
-    '05-category-products': '/categories/audio/products',
-    '06-product-details': '/products/demo-wireless-mic',
+    '05-category-products': '/categories/speakers/products',
+    '06-product-details': '/products/kisonli-c100',
     '07-search': '/search',
     '08-cart': '/cart',
     '09-checkout': '/checkout',
@@ -57,7 +65,11 @@ void main() {
         'app_locale': 'ar',
         'onboarding_completed_v1': entry.key != '02-onboarding',
       });
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [
+          catalogDataProvider.overrideWithValue(loadCatalogFixture()),
+        ],
+      );
       addTearDown(container.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -75,6 +87,7 @@ void main() {
         container.read(appRouterProvider).go(entry.value);
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 1200));
+        await tester.pump(const Duration(milliseconds: 800));
       }
       if (entry.key.startsWith('03b') || entry.key.startsWith('03c')) {
         final offset = entry.key.startsWith('03b') ? -950.0 : -2150.0;
@@ -84,14 +97,16 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 600));
       }
-      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 2)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 4)),
+      );
       await tester.pump();
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('screenshots/${entry.key}.png'),
       );
       await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 15));
     });
   }
 }

@@ -161,11 +161,19 @@ class HomeScreen extends ConsumerWidget {
                     vertical: AppSpacing.xSmall,
                   ),
                   scrollDirection: Axis.horizontal,
-                  itemCount: products.length > 5 ? 5 : products.length,
+                  itemCount: products.length > 10 ? 10 : products.length,
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: AppSpacing.small),
                   itemBuilder: (context, index) {
-                    final product = products[index];
+                    final sorted = [...products]
+                      ..sort((a, b) {
+                        int score(p) =>
+                            (p.isNew ? 4 : 0) +
+                            (p.isBestSeller ? 2 : 0) +
+                            (p.featured ? 1 : 0);
+                        return score(b).compareTo(score(a));
+                      });
+                    final product = sorted[index];
                     return SizedBox(
                       width: 214,
                       child: HomeProductCard(
@@ -185,7 +193,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
-
 
 class _NetImage extends StatelessWidget {
   const _NetImage(this.url, {this.fit, this.height});
@@ -226,7 +233,10 @@ class _Header extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          _NetImage('https://wan-zero-three.vercel.app/images/logo.png', height: 44),
+          _NetImage(
+            'https://wan-zero-three.vercel.app/images/logo.png',
+            height: 44,
+          ),
           const Spacer(),
           Container(
             decoration: BoxDecoration(
@@ -406,24 +416,29 @@ class _CategoryGrid extends StatelessWidget {
   final bool isArabic;
 
   static const _items = <(IconData, String, String, String?)>[
-    (Icons.computer_outlined, 'كمبيوتر', 'Computer', null),
-    (Icons.speaker_outlined, 'سبيكر', 'Speakers', 'audio'),
-    (Icons.electrical_services_outlined, 'شواحن', 'Chargers', 'charging'),
-    (Icons.cable_outlined, 'كابلات', 'Cables', 'charging'),
-    (Icons.watch_outlined, 'ساعات ذكية', 'Smart watches', 'mobile'),
+    (Icons.computer_outlined, 'كمبيوتر', 'Computer', 'computer'),
+    (Icons.speaker_outlined, 'سبيكر', 'Speakers', 'speakers'),
+    (Icons.electrical_services_outlined, 'شواحن', 'Chargers', 'chargers'),
+    (Icons.cable_outlined, 'كابلات', 'Cables', 'cables'),
+    (Icons.watch_outlined, 'ساعات ذكية', 'Smart watches', 'smart-watches'),
     (
       Icons.battery_charging_full_outlined,
       'باور بنك',
       'Power bank',
-      'charging',
+      'power-bank',
     ),
-    (Icons.earbuds_outlined, 'ايربودز', 'Earbuds', 'audio'),
-    (Icons.headphones_outlined, 'هيدفون', 'Headphones', 'audio'),
-    (Icons.lightbulb_outlined, 'إضاءة وتصوير', 'Lighting', 'lighting'),
-    (Icons.phone_iphone_outlined, 'هولدر', 'Holders', 'mobile'),
-    (Icons.smartphone_outlined, 'جرابات', 'Cases', 'mobile'),
-    (Icons.sports_esports_outlined, 'جيمنج', 'Gaming', null),
-    (Icons.grid_view_outlined, 'أخرى', 'Other', null),
+    (Icons.earbuds_outlined, 'ايربودز', 'Earbuds', 'airpods-earbuds'),
+    (Icons.headphones_outlined, 'هيدفون', 'Headphones', 'headphones'),
+    (
+      Icons.lightbulb_outlined,
+      'إضاءة وتصوير',
+      'Lighting',
+      'lighting-photography',
+    ),
+    (Icons.phone_iphone_outlined, 'هولدر', 'Holders', 'holders'),
+    (Icons.smartphone_outlined, 'جرابات', 'Cases', 'phone-cases'),
+    (Icons.sports_esports_outlined, 'جيمنج', 'Gaming', 'gaming'),
+    (Icons.grid_view_outlined, 'أخرى', 'Other', 'other'),
   ];
 
   @override

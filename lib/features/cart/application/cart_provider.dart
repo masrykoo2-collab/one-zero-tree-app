@@ -22,7 +22,7 @@ final cartTotalProvider = Provider<int>(
 );
 
 class CartController extends Notifier<List<CartLine>> {
-  static const _storageKey = 'demo_cart_v1';
+  static const _storageKey = 'cart_v1';
   bool _userChangedState = false;
 
   @override
@@ -126,9 +126,7 @@ class CartController extends Notifier<List<CartLine>> {
         throw const FormatException('Stored cart line has invalid fields.');
       }
       final matches = products.where((product) => product.id == productId);
-      if (matches.isEmpty) {
-        throw FormatException('Stored product no longer exists: $productId');
-      }
+      if (matches.isEmpty) continue; // product removed from catalog
       restored.add(CartLine(product: matches.first, quantity: quantity));
     }
 

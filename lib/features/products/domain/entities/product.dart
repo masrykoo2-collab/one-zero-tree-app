@@ -10,12 +10,15 @@ class Product {
     required this.brandEn,
     required this.descriptionAr,
     required this.descriptionEn,
-    required this.demoPrice,
+    required this.price,
     required this.inStock,
     this.imageUrl,
     this.galleryUrls = const [],
     this.specifications = const [],
     this.videoReviewUrl,
+    this.featured = false,
+    this.isBestSeller = false,
+    this.isNew = false,
   });
 
   final String id;
@@ -26,12 +29,15 @@ class Product {
   final String brandEn;
   final String descriptionAr;
   final String descriptionEn;
-  final int demoPrice;
+  final int price;
   final bool inStock;
   final String? imageUrl;
   final List<String> galleryUrls;
   final List<ProductSpecification> specifications;
   final String? videoReviewUrl;
+  final bool featured;
+  final bool isBestSeller;
+  final bool isNew;
 
   String nameFor(Locale locale) =>
       locale.languageCode == 'ar' ? nameAr : nameEn;

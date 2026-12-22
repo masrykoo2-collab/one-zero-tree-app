@@ -6,7 +6,7 @@ class CartLine {
   final Product product;
   final int quantity;
 
-  int get total => product.demoPrice * quantity;
+  int get total => product.price * quantity;
 
   CartLine copyWith({int? quantity}) {
     return CartLine(product: product, quantity: quantity ?? this.quantity);

@@ -62,7 +62,7 @@ class AppStrings {
   String get addedToCart => _text('تمت الإضافة إلى السلة', 'Added to cart');
   String get chooseBrand => _text('العلامة التجارية', 'Brand');
   String get allBrands => _text('الكل', 'All');
-  String get price => _text('السعر التجريبي', 'Demo price');
+  String get price => _text('ج.م', 'EGP');
   String get demoNotice => _text(
     'بيانات المنتجات والأسعار والمخزون تجريبية',
     'Demo products, stock, and prices',
@@ -75,9 +75,17 @@ class AppStrings {
   String get browseProducts => _text('استكشف المنتجات', 'Browse products');
   String get quantity => _text('الكمية', 'Quantity');
   String get subtotal => _text('المجموع الفرعي', 'Subtotal');
-  String get delivery => _text('التوصيل', 'Delivery');
+  String get delivery => _text('الشحن', 'Shipping');
+  String get freeShipping => _text('مجاني', 'Free');
+  String get signOut => _text('تسجيل الخروج', 'Sign out');
+  String get similarProducts => _text('منتجات مشابهة', 'Similar products');
+  String get askWhatsapp => _text('استفسر على واتساب', 'Ask on WhatsApp');
+  String get sortAll => _text('الكل', 'All');
+  String get sortBestSeller => _text('الأكثر مبيعًا', 'Best sellers');
+  String get sortUnder500 => _text('تحت 500 ج', 'Under 500 EGP');
+  String get sortLowest => _text('الأقل سعرًا', 'Lowest price');
   String get calculatedLater => _text('يحدد لاحقًا', 'Calculated later');
-  String get total => _text('الإجمالي التجريبي', 'Demo total');
+  String get total => _text('الإجمالي', 'Total');
   String get remove => _text('حذف', 'Remove');
   String get checkout => _text('متابعة الطلب', 'Continue to checkout');
   String get checkoutTitle => _text('إتمام الطلب', 'Checkout');
@@ -96,15 +104,12 @@ class AppStrings {
     'رقم واتساب المتجر غير مهيأ في هذا الإصدار.',
     'Store WhatsApp is not configured in this build.',
   );
-  String get draftSaved => _text(
-    'حُفظ الطلب محليًا كمسودة تجريبية.',
-    'Demo order draft saved locally.',
-  );
+  String get draftSaved => _text('حُفظ طلبك.', 'Your order was saved.');
   String get searchResults => _text('نتائج البحث', 'Search results');
   String get noResults => _text('لا توجد نتائج مطابقة', 'No matching results');
   String get tryAnotherSearch =>
       _text('جرّب كلمة بحث أخرى.', 'Try a different search term.');
-  String get categoryCountDemo => _text('عدد تجريبي', 'Demo count');
+  String get categoryCountDemo => _text('منتج', 'products');
   String get soon => _text('قريبًا', 'Coming soon');
   String get productUnavailable =>
       _text('المنتج غير متاح', 'Product unavailable');
@@ -138,7 +143,7 @@ class AppStrings {
   );
   String get continueAsGuest => _text('المتابعة كضيف', 'Continue as guest');
   String get googleSignInUnavailable =>
-      _text('تسجيل الدخول غير مهيأ بعد', 'Sign-in is not configured yet');
+      _text('الدخول بحساب Google', 'Sign in with Google');
   String get myOrders => _text('طلباتي', 'My orders');
   String get favorites => _text('المفضلة', 'Favorites');
   String get language => _text('اللغة', 'Language');
@@ -161,10 +166,10 @@ class AppStrings {
   String get heroStudioTitle =>
       _text('جهّز مساحة الإبداع', 'Set up your creative space');
   String get heroStudioDescription => _text(
-    'إضاءة وحوامل ضمن كتالوج المعاينة.',
-    'Lighting and stands in the demo catalog.',
+    'إضاءة وحوامل لصناعة المحتوى.',
+    'Lighting and stands for creators.',
   );
-  String get demoBrand => _text('علامة تجريبية', 'Demo brand');
+  String get demoBrand => _text('One Zero Three', 'One Zero Three');
   String get favorite => _text('إضافة إلى المفضلة', 'Add to favorites');
   String get removeFavorite =>
       _text('إزالة من المفضلة', 'Remove from favorites');
