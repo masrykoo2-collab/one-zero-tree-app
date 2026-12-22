@@ -152,7 +152,7 @@ void main() {
 
     final updatedApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(updatedApp.locale, const Locale('en'));
-    expect(find.text('One Zero Three'), findsOneWidget);
+    expect(find.text('One Zero Three — best price in Egypt'), findsOneWidget);
     expect(updatedApp.theme!.textTheme.bodyMedium!.fontFamily, 'Geist Sans');
     expect(
       find.byWidgetPredicate(
@@ -259,7 +259,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(TextField).first);
+    await tester.tap(find.byIcon(Icons.search).first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'ميكروفون');
     await tester.pumpAndSettle();

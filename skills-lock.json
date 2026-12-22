@@ -20,6 +20,60 @@
       "skillPath": "skills/flutter-custom-design-system/SKILL.md",
       "source": "TheSimpleApp/flutter-app-skills",
       "sourceType": "github"
+    },
+    "design-review-workflow": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/design-review-workflow/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "design-system-structure": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/design-system-structure/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "adaptive-layout": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/adaptive-layout/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "accessibility-as-code": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/accessibility-as-code/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "motion-and-haptics": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/motion-and-haptics/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "ui-states-and-feedback": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/ui-states-and-feedback/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "forms-and-input": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/forms-and-input/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "i18n-rtl-l10n": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/i18n-rtl-l10n/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
+    },
+    "widget-composition": {
+      "commit": "e073e5ea10c963d2c52ab1e423bd314c28a56154",
+      "skillPath": "skills/widget-composition/SKILL.md",
+      "source": "zakariaf/Flutter-Skills",
+      "sourceType": "github"
     }
   },
   "version": 2

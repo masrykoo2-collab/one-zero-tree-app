@@ -44,6 +44,18 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_svg: ^2.5.1
   intl: ^0.20.3
+  # UI/UX
+  skeletonizer: ^3.0.0
+  carousel_slider: ^5.1.2
+  smooth_page_indicator: ^3.0.0
+  flutter_staggered_grid_view: ^0.8.0
+  lottie: ^3.8.2
+  animations: ^3.0.0
+  badges: ^4.0.1
+  flutter_rating_bar: ^5.0.0
+  pinput: ^7.0.0
+  share_plus: ^13.3.1
+  gap: ^3.1.0
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +78,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/icons/
   fonts:
     - family: IBM Plex Sans Arabic
       fonts:

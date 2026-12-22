@@ -1,29 +1,22 @@
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/providers/app_locale_provider.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_motion.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
-import '../../../../features/cart/application/cart_provider.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../features/products/application/catalog_providers.dart';
-import '../../../../shared/widgets/app_header.dart';
-import '../../../../shared/widgets/app_pressable.dart';
-import '../../../../shared/widgets/app_search_bar.dart';
-import '../../../../shared/widgets/cart_badge_button.dart';
-import '../../../../shared/widgets/demo_data_notice.dart';
 import '../../../../shared/widgets/responsive_content.dart';
-import '../widgets/hero_banner_slider.dart';
-import '../widgets/home_category_card.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/home_product_card.dart';
 import '../widgets/home_section_header.dart';
-import '../widgets/partner_assets_notice.dart';
 
+/// Home screen matching the One Zero Three website (mobile):
+/// header with logo/search/language, hero slider, brand statement,
+/// category grid, partners, seasonal banner, exclusive offers, footer.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -32,183 +25,235 @@ class HomeScreen extends ConsumerWidget {
     final strings = AppStrings.of(context);
     final categories = ref.watch(categoriesProvider);
     final products = ref.watch(productsProvider);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final creatorSection = _CreatorSection(
-      onTap: (categoryId) => context.push('/categories/$categoryId/products'),
-    );
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return ResponsiveContent(
       maxWidth: 960,
       padding: EdgeInsets.zero,
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xLarge),
-        children: [
-          AppHeader(
-            actions: [
-              IconButton(
-                tooltip: strings.search,
-                onPressed: () => context.push('/search'),
-                icon: const Icon(Icons.search),
-              ),
-              CartBadgeButton(
-                count: ref.watch(cartCountProvider),
-                onPressed: () => context.go('/cart'),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
-            child: Column(
-              children: [
-                AppSearchBar(
-                  readOnly: true,
-                  onTap: () => context.push('/search'),
-                ),
-                const SizedBox(height: AppSpacing.small),
-                const Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: DemoDataNotice(),
-                ),
-                const SizedBox(height: AppSpacing.large),
-                const HeroBannerSlider(),
-                const SizedBox(height: AppSpacing.xLarge),
-                HomeSectionHeader(
-                  title: strings.categoriesTitle,
-                  onAction: () => context.go('/categories'),
-                  actionKey: const ValueKey<String>('home-categories-view-all'),
-                ),
-              ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(isArabic: isArabic),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.small),
+              child: _HeroSlider(),
             ),
-          ),
-          if (categories.isEmpty)
+            const SizedBox(height: AppSpacing.medium),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+              child: _BrandStatement(),
+            ),
+            const SizedBox(height: AppSpacing.large),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.medium),
-              child: HomeEmptyState(
-                title: strings.homeCategoriesEmptyTitle,
-                message: strings.homeCategoriesEmptyBody,
-                icon: Icons.category_outlined,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
               ),
-            )
-          else
-            SizedBox(
-              height: 224,
-              child: ListView.separated(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.categoriesTitle,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    isArabic
+                        ? 'كل فئات الموبايل وصناعة المحتوى'
+                        : 'All mobile & content-creation categories',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.small),
+            if (categories.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.medium),
+                child: HomeEmptyState(
+                  title: strings.homeCategoriesEmptyTitle,
+                  message: strings.homeCategoriesEmptyBody,
+                  icon: Icons.category_outlined,
+                ),
+              )
+            else
+              Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.medium,
-                  vertical: AppSpacing.xSmall,
                 ),
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.small),
-                itemBuilder: (context, index) {
-                  final category = categories[index];
-                  final count = products
-                      .where((product) => product.categoryId == category.id)
-                      .length;
-                  final card = SizedBox(
-                    width: 172,
-                    child: HomeCategoryCard(
-                      category: category,
-                      productCount: count,
-                      onTap: () =>
-                          context.push('/categories/${category.id}/products'),
-                    ),
-                  );
-                  if (reduceMotion) return card;
-                  return card
-                      .animate()
-                      .fadeIn(
-                        delay: AppMotion.stagger * index,
-                        duration: AppMotion.sectionEntry,
-                      )
-                      .slideY(
-                        begin: .025,
-                        duration: AppMotion.sectionEntry,
-                        curve: AppMotion.standardCurve,
-                      );
-                },
+                child: _CategoryGrid(isArabic: isArabic),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
-            child: HomeSectionHeader(
-              title: strings.newArrivals,
-              onAction: () => context.go('/categories'),
-              actionKey: const ValueKey<String>('home-products-view-all'),
-            ),
-          ),
-          if (products.isEmpty)
+            const SizedBox(height: AppSpacing.xLarge),
+            _Partners(isArabic: isArabic),
+            const SizedBox(height: AppSpacing.large),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.medium),
-              child: HomeEmptyState(
-                title: strings.homeProductsEmptyTitle,
-                message: strings.homeProductsEmptyBody,
-                icon: Icons.inventory_2_outlined,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
               ),
-            )
-          else
-            SizedBox(
-              height: 398,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.medium,
-                  vertical: AppSpacing.xSmall,
+              child: ClipRRect(
+                borderRadius: AppRadii.cardBorderRadius,
+                child: _NetImage(
+                  'https://wan-zero-three.vercel.app/images/homepage/WhiteFriday.webp',
+                  fit: BoxFit.cover,
                 ),
-                scrollDirection: Axis.horizontal,
-                itemCount: products.length > 5 ? 5 : products.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.small),
-                itemBuilder: (context, index) {
-                  final product = products[index];
-                  final card = SizedBox(
-                    width: 214,
-                    child: HomeProductCard(
-                      product: product,
-                      onTap: () => context.push('/products/${product.id}'),
-                      onAdd: () => addProductToCart(context, ref, product),
-                    ),
-                  );
-                  if (reduceMotion) return card;
-                  return card
-                      .animate()
-                      .fadeIn(
-                        delay: AppMotion.stagger * index,
-                        duration: AppMotion.sectionEntry,
-                      )
-                      .slideY(
-                        begin: .025,
-                        duration: AppMotion.sectionEntry,
-                        curve: AppMotion.standardCurve,
-                      );
-                },
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
-            child: reduceMotion
-                ? creatorSection
-                : creatorSection
-                      .animate()
-                      .fadeIn(
-                        delay: AppMotion.stagger,
-                        duration: AppMotion.sectionEntry,
-                      )
-                      .slideY(
-                        begin: .025,
-                        duration: AppMotion.sectionEntry,
-                        curve: AppMotion.standardCurve,
+            const SizedBox(height: AppSpacing.xLarge),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isArabic ? 'عروض مختارة' : 'Selected offers',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    isArabic ? 'تشكيلة العروض الحصرية' : 'Exclusive offers',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.small),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
+              ),
+              child: _OffersGrid(isArabic: isArabic),
+            ),
+            const SizedBox(height: AppSpacing.xLarge),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.medium,
+              ),
+              child: HomeSectionHeader(
+                title: strings.newArrivals,
+                onAction: () => context.go('/categories'),
+                actionKey: const ValueKey<String>('home-products-view-all'),
+              ),
+            ),
+            if (products.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.medium),
+                child: HomeEmptyState(
+                  title: strings.homeProductsEmptyTitle,
+                  message: strings.homeProductsEmptyBody,
+                  icon: Icons.inventory_2_outlined,
+                ),
+              )
+            else
+              SizedBox(
+                height: 398,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.medium,
+                    vertical: AppSpacing.xSmall,
+                  ),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: products.length > 5 ? 5 : products.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: AppSpacing.small),
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    return SizedBox(
+                      width: 214,
+                      child: HomeProductCard(
+                        product: product,
+                        onTap: () => context.push('/products/${product.id}'),
+                        onAdd: () => addProductToCart(context, ref, product),
                       ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: AppSpacing.large),
+            _Footer(isArabic: isArabic),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _NetImage extends StatelessWidget {
+  const _NetImage(this.url, {this.fit, this.height});
+  final String url;
+  final BoxFit? fit;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      url,
+      fit: fit,
+      height: height,
+      errorBuilder: (context, error, stackTrace) => Container(
+        height: height,
+        color: const Color(0xFFE8EEF0),
+        alignment: Alignment.center,
+        child: const Icon(Icons.image_outlined, color: AppColors.secondaryText),
+      ),
+      loadingBuilder: (context, child, progress) =>
+          progress == null ? child : Container(color: const Color(0xFFE8EEF0)),
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.isArabic});
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.medium,
+        AppSpacing.small,
+        AppSpacing.medium,
+        AppSpacing.small,
+      ),
+      child: Row(
+        children: [
+          _NetImage('https://wan-zero-three.vercel.app/images/logo.png', height: 44),
+          const Spacer(),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: IconButton(
+              tooltip: AppStrings.of(context).search,
+              onPressed: () => context.push('/search'),
+              icon: const Icon(Icons.search),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.medium),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HomeSectionHeader(title: strings.partners),
-                const SizedBox(height: AppSpacing.small),
-                const PartnerAssetsNotice(),
-              ],
+          const SizedBox(width: AppSpacing.xSmall),
+          OutlinedButton.icon(
+            onPressed: () => ref
+                .read(appLocaleProvider.notifier)
+                .setLocale(Locale(isArabic ? 'en' : 'ar')),
+            icon: const Icon(Icons.language, size: 18),
+            label: Text(isArabic ? 'English' : 'العربية'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.card,
+              foregroundColor: AppColors.primaryText,
+              side: const BorderSide(color: AppColors.cardBorder),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
             ),
           ),
         ],
@@ -217,88 +262,374 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _CreatorSection extends StatelessWidget {
-  const _CreatorSection({required this.onTap});
+class _HeroSlider extends StatefulWidget {
+  const _HeroSlider();
+  @override
+  State<_HeroSlider> createState() => _HeroSliderState();
+}
 
-  final ValueChanged<String> onTap;
+class _HeroSliderState extends State<_HeroSlider> {
+  final _controller = PageController();
+  int _page = 0;
+  static const _slides = [
+    'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
+    'https://wan-zero-three.vercel.app/images/homepage/Slider2.png',
+    'https://wan-zero-three.vercel.app/images/homepage/Slider3.png',
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    final categories = [
-      (id: 'audio', icon: Icons.mic_none, label: strings.creatorAudio),
-      (
-        id: 'creator',
-        icon: Icons.video_camera_back_outlined,
-        label: strings.creatorStands,
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return AspectRatio(
+      aspectRatio: 1080 / 1242,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: _slides.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, index) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: _NetImage(_slides[index], fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            end: AppSpacing.medium,
+            bottom: AppSpacing.medium,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < _slides.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      width: i == _page ? 22 : 7,
+                      height: 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      decoration: BoxDecoration(
+                        color: i == _page
+                            ? AppColors.accentOnDark
+                            : Colors.white.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            start: AppSpacing.medium,
+            bottom: AppSpacing.medium,
+            child: FilledButton.icon(
+              onPressed: () => context.go('/categories'),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: Text(isArabic ? 'شوف العرض' : 'See offer'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      (
-        id: 'lighting',
-        icon: Icons.light_mode_outlined,
-        label: strings.creatorLighting,
-      ),
-    ];
+    );
+  }
+}
 
+class _BrandStatement extends StatelessWidget {
+  const _BrandStatement();
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       padding: const EdgeInsets.all(AppSpacing.medium),
       decoration: BoxDecoration(
-        color: AppColors.creatorDark,
-        borderRadius: AppRadii.cardBorderRadius,
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE0F2F1), Color(0xFFF0FAF9)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFBFE3DE)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            strings.creators,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(color: AppColors.card, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppSpacing.xSmall),
-          Text(
-            strings.creatorsDescription,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.card.withValues(alpha: 0.72)),
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          Wrap(
-            spacing: AppSpacing.small,
-            runSpacing: AppSpacing.small,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (final item in categories)
-                AppPressable(
-                  key: ValueKey<String>('home-creator-${item.id}'),
-                  onPressed: () => onTap(item.id),
-                  semanticLabel: item.label,
-                  borderRadius: AppRadii.pillBorderRadius,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.medium,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.creatorCard,
-                      borderRadius: AppRadii.pillBorderRadius,
-                      border: Border.all(color: AppColors.creatorBorder),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          item.icon,
-                          color: AppColors.accentOnDark,
-                          size: 20,
-                        ),
-                        const SizedBox(width: AppSpacing.xSmall),
-                        Text(
-                          item.label,
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(color: AppColors.card),
-                        ),
-                      ],
-                    ),
+              const Icon(Icons.verified, color: AppColors.primary, size: 22),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  isArabic
+                      ? 'One Zero Three أفضل سعر في مصر'
+                      : 'One Zero Three — best price in Egypt',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryHover,
                   ),
                 ),
+              ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            isArabic
+                ? 'إكسسوارات الموبايلات من الصين والإمارات.'
+                : 'Mobile accessories from China and the UAE.',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.secondaryText),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({required this.isArabic});
+  final bool isArabic;
+
+  static const _items = <(IconData, String, String, String?)>[
+    (Icons.computer_outlined, 'كمبيوتر', 'Computer', null),
+    (Icons.speaker_outlined, 'سبيكر', 'Speakers', 'audio'),
+    (Icons.electrical_services_outlined, 'شواحن', 'Chargers', 'charging'),
+    (Icons.cable_outlined, 'كابلات', 'Cables', 'charging'),
+    (Icons.watch_outlined, 'ساعات ذكية', 'Smart watches', 'mobile'),
+    (
+      Icons.battery_charging_full_outlined,
+      'باور بنك',
+      'Power bank',
+      'charging',
+    ),
+    (Icons.earbuds_outlined, 'ايربودز', 'Earbuds', 'audio'),
+    (Icons.headphones_outlined, 'هيدفون', 'Headphones', 'audio'),
+    (Icons.lightbulb_outlined, 'إضاءة وتصوير', 'Lighting', 'lighting'),
+    (Icons.phone_iphone_outlined, 'هولدر', 'Holders', 'mobile'),
+    (Icons.smartphone_outlined, 'جرابات', 'Cases', 'mobile'),
+    (Icons.sports_esports_outlined, 'جيمنج', 'Gaming', null),
+    (Icons.grid_view_outlined, 'أخرى', 'Other', null),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.small,
+        vertical: AppSpacing.medium,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _items.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4,
+          mainAxisSpacing: AppSpacing.medium,
+          crossAxisSpacing: AppSpacing.xSmall,
+          childAspectRatio: 0.74,
+        ),
+        itemBuilder: (context, index) {
+          final (icon, ar, en, categoryId) = _items[index];
+          return InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => categoryId == null
+                ? context.go('/categories')
+                : context.push('/categories/$categoryId/products'),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF1F4F6),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: AppColors.primaryText, size: 26),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArabic ? ar : en,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Partners extends StatelessWidget {
+  const _Partners({required this.isArabic});
+  final bool isArabic;
+  static const _logos = [
+    'https://wan-zero-three.vercel.app/images/partners/oraimo.png',
+    'https://wan-zero-three.vercel.app/images/partners/xiaomi.png',
+    'https://wan-zero-three.vercel.app/images/partners/general.png',
+    'https://wan-zero-three.vercel.app/images/partners/samsung.png',
+    'https://wan-zero-three.vercel.app/images/partners/apple.png',
+    'https://wan-zero-three.vercel.app/images/partners/anker.png',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          isArabic ? 'شركاء النجاح' : 'Success partners',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        Text(
+          'Selected brands',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.secondaryText),
+        ),
+        const SizedBox(height: AppSpacing.small),
+        SizedBox(
+          height: 76,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+            scrollDirection: Axis.horizontal,
+            itemCount: _logos.length,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: AppSpacing.small),
+            itemBuilder: (context, index) => Container(
+              width: 132,
+              padding: const EdgeInsets.all(AppSpacing.small),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: _NetImage(_logos[index], fit: BoxFit.contain),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OffersGrid extends StatelessWidget {
+  const _OffersGrid({required this.isArabic});
+  final bool isArabic;
+  static const _offers = [
+    'https://wan-zero-three.vercel.app/images/homepage/offer3.webp',
+    'https://wan-zero-three.vercel.app/images/homepage/offer2.webp',
+    'https://wan-zero-three.vercel.app/images/homepage/offer1.webp',
+    'https://wan-zero-three.vercel.app/images/homepage/offer4.webp',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _offers.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: AppSpacing.small,
+        crossAxisSpacing: AppSpacing.small,
+        childAspectRatio: 0.78,
+      ),
+      itemBuilder: (context, index) => ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _NetImage(_offers[index], fit: BoxFit.cover),
+            Positioned(
+              left: AppSpacing.small,
+              right: AppSpacing.small,
+              bottom: AppSpacing.small,
+              child: OutlinedButton.icon(
+                onPressed: () => context.go('/categories'),
+                icon: const Icon(Icons.arrow_back, size: 16),
+                label: Text(isArabic ? 'شوف العرض' : 'See offer'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.accentOnDark),
+                  backgroundColor: Colors.black.withValues(alpha: 0.25),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer({required this.isArabic});
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleStyle = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(fontWeight: FontWeight.w800);
+    final linkStyle = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.secondaryText);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic ? 'السياسات والخدمات' : 'Policies',
+                  style: titleStyle,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isArabic ? 'شروط الاستبدال والاسترجاع' : 'Returns',
+                  style: linkStyle,
+                ),
+                Text(isArabic ? 'شروط الشحن' : 'Shipping', style: linkStyle),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isArabic ? 'عن المتجر' : 'About', style: titleStyle),
+                const SizedBox(height: 6),
+                Text(isArabic ? 'تواصل معنا' : 'Contact us', style: linkStyle),
+                Text(isArabic ? 'إحنا مين' : 'Who we are', style: linkStyle),
+              ],
+            ),
           ),
         ],
       ),
