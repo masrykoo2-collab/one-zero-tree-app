@@ -17,6 +17,7 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 import '../../application/order_draft_provider.dart';
+import '../../data/repositories/supabase_order_recorder.dart';
 import '../../domain/entities/order_draft.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -229,6 +230,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     try {
       await ref.read(orderDraftRepositoryProvider).save(draft);
+      // Record-only into the store tables; failure never blocks WhatsApp.
+      await recordOrderBestEffort(
+        draft: draft,
+        lines: lines,
+        subtotal: subtotal,
+        shipping: shipping,
+        locale: locale.languageCode,
+      );
       if (!mounted) return;
       if (!WhatsAppService.isConfigured) {
         _showMessage('${strings.draftSaved} ${strings.whatsappNotConfigured}');
