@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'flow_button.dart';
+
+/// The app's main button is the unified FlowButton.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     required this.label,
@@ -16,33 +19,11 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton(
-        onPressed: isLoading ? null : onPressed,
-        child: isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 18),
-                    const SizedBox(width: 8),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+    return FlowButton(
+      label: label,
+      icon: icon,
+      isLoading: isLoading,
+      onPressed: onPressed,
     );
   }
 }

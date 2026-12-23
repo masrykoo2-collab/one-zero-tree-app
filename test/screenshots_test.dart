@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:one_zero_three_app/app/app.dart';
 import 'package:one_zero_three_app/app/router/app_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:one_zero_three_app/features/checkout/domain/entities/order_receipt.dart';
+import 'package:one_zero_three_app/features/checkout/presentation/pages/order_success_screen.dart';
 import 'package:one_zero_three_app/features/products/application/catalog_providers.dart';
 
 import 'catalog_fixture.dart';
@@ -109,4 +111,58 @@ void main() {
       await tester.pump(const Duration(seconds: 15));
     });
   }
+
+  testWidgets('screenshot 13-order-receipt', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'app_locale': 'ar',
+      'onboarding_completed_v1': true,
+    });
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(fontFamily: 'IBM Plex Sans Arabic'),
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: OrderSuccessScreen(
+            receipt: OrderReceiptData(
+              reference: 'OZT-APP-123456',
+              createdAt: DateTime(2026, 12, 23, 23, 50),
+              fullName: 'أحمد مصري',
+              phoneNumber: '01000444460',
+              address: 'الإسكندرية — محطة الرمل',
+              items: const [
+                ReceiptItemData(
+                  name: 'سبيكر محمول كيسونلي Kisonli C100',
+                  quantity: 1,
+                  price: 240,
+                ),
+              ],
+              subtotal: 240,
+              shipping: 75,
+              total: 315,
+              whatsappMessage: 'طلب جديد',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('screenshots/13-order-receipt.png'),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 15));
+  });
 }

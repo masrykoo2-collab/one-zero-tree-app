@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../shared/widgets/app_header.dart';
+import '../../../../shared/widgets/flow_button.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 import '../../application/auth_service.dart';
 import '../../application/favorites_provider.dart';
@@ -168,6 +171,7 @@ class _AuthFormsState extends State<_AuthForms> {
   bool _isSignUp = false;
   bool _busy = false;
   bool _showPassword = false;
+  bool _rememberMe = false;
   String? _governorate;
   String? _area;
 
@@ -184,286 +188,534 @@ class _AuthFormsState extends State<_AuthForms> {
     super.dispose();
   }
 
+  // Sign In Flo design (same as the website, 21st.dev/@lovesickfromthe6ix),
+  // kept exactly as supplied — same layout, colours and animation — with
+  // Arabic text, RTL mirroring, and the app's real auth functions wired in.
+  static const _floBg = Color(0xFFFFFFFF);
+  static const _floFg = Color(0xFF09090B);
+  static const _floPrimary = Color(0xFF18181B);
+  static const _floMuted = Color(0xFF71717A);
+  static const _floBorder = Color(0xFFE4E4E7);
+
+  InputDecoration _floDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffixIcon,
+  }) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: color),
+    );
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: _floMuted, fontSize: 14),
+      floatingLabelStyle: const TextStyle(
+        color: _floPrimary,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
+      prefixIcon: Icon(icon, size: 18, color: _floMuted),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: _floBg,
+      contentPadding: const EdgeInsets.fromLTRB(12, 18, 12, 10),
+      border: border(_floBorder),
+      enabledBorder: border(_floBorder),
+      focusedBorder: border(_floBorder),
+      errorBorder: border(const Color(0xFFDC2626)),
+      focusedErrorBorder: border(const Color(0xFFDC2626)),
+    );
+  }
+
+  Widget _floField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    String? Function(String?)? validator,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+    bool obscureText = false,
+    Widget? suffixIcon,
+    ValueChanged<String>? onFieldSubmitted,
+  }) {
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      obscureText: obscureText,
+      onFieldSubmitted: onFieldSubmitted,
+      style: const TextStyle(color: _floFg, fontSize: 16),
+      cursorColor: _floPrimary,
+      decoration: _floDecoration(
+        label: label,
+        icon: icon,
+        suffixIcon: suffixIcon,
+      ),
+    );
+  }
+
+  Widget _floPasswordField({required String label}) {
+    return _floField(
+      controller: _passwordController,
+      label: label,
+      icon: Icons.lock_outline,
+      obscureText: !_showPassword,
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) => _submit(),
+      suffixIcon: IconButton(
+        icon: Icon(
+          _showPassword
+              ? Icons.visibility_off_outlined
+              : Icons.visibility_outlined,
+          size: 18,
+          color: _floMuted,
+        ),
+        onPressed: () => setState(() => _showPassword = !_showPassword),
+      ),
+      validator: (value) => (value?.length ?? 0) < 6
+          ? _t(
+              'الباسورد 6 حروف/أرقام على الأقل',
+              'Password must be at least 6 characters',
+            )
+          : null,
+    );
+  }
+
+  Widget _floDropdown({
+    required String label,
+    required String hint,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?>? onChanged,
+    required String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: _floMuted,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 4),
+        DropdownButtonFormField<String>(
+          key: ValueKey('$label-$value-${items.length}'),
+          initialValue: value,
+          isExpanded: true,
+          hint: Text(
+            hint,
+            style: const TextStyle(color: _floMuted, fontSize: 14),
+          ),
+          style: const TextStyle(color: _floFg, fontSize: 14),
+          iconEnabledColor: _floMuted,
+          items: [
+            for (final item in items)
+              DropdownMenuItem(value: item, child: Text(item)),
+          ],
+          onChanged: onChanged,
+          validator: validator,
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: _floBg,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: _floBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: _floBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: _floBorder),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _floSubmitButton(String label) {
+    return FlowButton(
+      label: label,
+      isLoading: _busy,
+      onPressed: _busy ? null : _submit,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.large),
-      decoration: _cardDecoration(),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        color: _floBg,
+        padding: const EdgeInsets.all(16),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-                  foregroundColor: AppColors.primary,
-                  child: const Icon(Icons.person_outline, size: 28),
-                ),
-                const SizedBox(width: AppSpacing.small),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.strings.guestTitle,
-                        style: Theme.of(context).textTheme.titleLarge,
+            const Positioned.fill(child: _FloParticles()),
+            Form(
+              key: _formKey,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: _floBg.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _floBorder),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 50,
+                        offset: Offset(0, 25),
+                        spreadRadius: -12,
                       ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _floPrimary.withValues(alpha: 0.1),
+                          ),
+                          child: const Icon(
+                            Icons.person_outline,
+                            size: 32,
+                            color: _floPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Text(
-                        widget.strings.accountGuest,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: AppColors.secondaryText),
+                        _isSignUp
+                            ? _t('إنشاء حساب', 'Create Account')
+                            : _t('أهلًا بعودتك', 'Welcome Back'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: _floFg,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _isSignUp
+                            ? _t('سجّل عشان تبدأ', 'Sign up to get started')
+                            : _t('سجّل دخول عشان تكمل', 'Sign in to continue'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: _floMuted),
+                      ),
+                      const SizedBox(height: 32),
+                      if (_isSignUp) ...[
+                        _floField(
+                          controller: _nameController,
+                          label: _t('الاسم بالكامل', 'Full Name'),
+                          icon: Icons.person_outline,
+                          textInputAction: TextInputAction.next,
+                          validator: (value) => (value?.trim().length ?? 0) < 3
+                              ? _t('اكتب اسمك كامل', 'Enter your full name')
+                              : null,
+                        ),
+                        const SizedBox(height: 24),
+                        _floField(
+                          controller: _phoneController,
+                          label: _t('رقم الموبايل', 'Mobile number'),
+                          icon: Icons.phone_outlined,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          validator: (value) =>
+                              normalizeEgyptianPhone(value ?? '') == null
+                              ? _t(
+                                  'اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ01)',
+                                  'Enter a valid Egyptian mobile (11 digits starting with 01)',
+                                )
+                              : null,
+                        ),
+                        const SizedBox(height: 24),
+                        _floField(
+                          controller: _emailController,
+                          label: _t('الإيميل', 'Email Address'),
+                          icon: Icons.mail_outline,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          validator: (value) => looksLikeEmail(value ?? '')
+                              ? null
+                              : _t('اكتب إيميل صحيح', 'Enter a valid email'),
+                        ),
+                        const SizedBox(height: 24),
+                        _floPasswordField(
+                          label: _t('كلمة السر (6 حروف على الأقل)', 'Password'),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _floDropdown(
+                                label: _t('المحافظة', 'Governorate'),
+                                hint: _t(
+                                  'اختار المحافظة',
+                                  'Choose governorate',
+                                ),
+                                value: _governorate,
+                                items: EgyptLocations.names,
+                                onChanged: _busy
+                                    ? null
+                                    : (value) => setState(() {
+                                        _governorate = value;
+                                        _area = null;
+                                      }),
+                                validator: (value) => value == null
+                                    ? _t(
+                                        'اختار المحافظة',
+                                        'Choose your governorate',
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _floDropdown(
+                                label: _t('المنطقة', 'Area'),
+                                hint: _t('اختار المنطقة', 'Choose area'),
+                                value: _area,
+                                items: EgyptLocations.areasOf(_governorate),
+                                onChanged: _busy || _governorate == null
+                                    ? null
+                                    : (value) => setState(() => _area = value),
+                                validator: (value) => value == null
+                                    ? _t('اختار المنطقة', 'Choose your area')
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        _floSubmitButton(_t('إنشاء حساب', 'Create Account')),
+                      ] else ...[
+                        _floField(
+                          controller: _identifierController,
+                          label: _t('الإيميل أو رقم الموبايل', 'Email Address'),
+                          icon: Icons.mail_outline,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          validator: (value) {
+                            final v = value?.trim() ?? '';
+                            if (looksLikeEmail(v) ||
+                                normalizeEgyptianPhone(v) != null) {
+                              return null;
+                            }
+                            return _t(
+                              'اكتب إيميل صحيح أو رقم موبايل مصري صحيح',
+                              'Enter a valid email or Egyptian mobile number',
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        _floPasswordField(label: _t('كلمة السر', 'Password')),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: InkWell(
+                                onTap: () =>
+                                    setState(() => _rememberMe = !_rememberMe),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: Checkbox(
+                                        value: _rememberMe,
+                                        activeColor: _floPrimary,
+                                        side: const BorderSide(
+                                          color: _floBorder,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        onChanged: (value) => setState(
+                                          () => _rememberMe = value ?? false,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Text(
+                                        _t('افتكرني', 'Remember me'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: _floMuted,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Flexible(
+                              child: TextButton(
+                                onPressed: _busy ? null : _forgotPassword,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _floPrimary,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(
+                                  _t('نسيت كلمة السر؟', 'Forgot password?'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        _floSubmitButton(_t('تسجيل الدخول', 'Sign In')),
+                      ],
+                      const SizedBox(height: 32),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Divider(color: _floBorder, height: 1),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              _t('أو كمل بـ', 'Or continue with'),
+                              style: const TextStyle(
+                                color: _floMuted,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          const Expanded(
+                            child: Divider(color: _floBorder, height: 1),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _FloSocialButton(
+                              label: _t(
+                                'الدخول بـ Google',
+                                'Continue with Google',
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _social(isGoogle: true),
+                              child: const Text(
+                                'G',
+                                style: TextStyle(
+                                  color: _floFg,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _FloSocialButton(
+                              label: _t(
+                                'الدخول بـ Facebook',
+                                'Continue with Facebook',
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _social(isGoogle: false),
+                              child: const Icon(
+                                Icons.facebook,
+                                size: 20,
+                                color: _floFg,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _isSignUp
+                                ? _t(
+                                    'عندك حساب بالفعل؟',
+                                    'Already have an account?',
+                                  )
+                                : _t(
+                                    'ما عندكش حساب؟',
+                                    "Don't have an account?",
+                                  ),
+                            style: const TextStyle(
+                              color: _floMuted,
+                              fontSize: 14,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _isSignUp = !_isSignUp),
+                            style: TextButton.styleFrom(
+                              foregroundColor: _floPrimary,
+                            ),
+                            child: Text(
+                              _isSignUp
+                                  ? _t('سجّل دخول', 'Sign in')
+                                  : _t('إنشاء حساب', 'Sign up'),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _t(
+                          'تقدر تكمل الشراء كضيف من غير حساب، وتتبع طلبك برقم الطلب والتليفون.',
+                          'You can also check out as a guest and track your order with its reference and phone.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: _floMuted,
+                          fontSize: 12,
+                          height: 1.6,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.medium),
-            SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  label: Text(_t('تسجيل الدخول', 'Sign in')),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text(_t('إنشاء حساب', 'Create account')),
-                ),
-              ],
-              selected: {_isSignUp},
-              onSelectionChanged: _busy
-                  ? null
-                  : (selection) => setState(() => _isSignUp = selection.first),
-            ),
-            const SizedBox(height: AppSpacing.medium),
-            if (_isSignUp) ...[
-              TextFormField(
-                controller: _nameController,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: _t('اسم العميل', 'Full name'),
-                  prefixIcon: const Icon(Icons.person_outline),
-                ),
-                validator: (value) => (value?.trim().length ?? 0) < 3
-                    ? _t('اكتب اسمك كامل', 'Enter your full name')
-                    : null,
               ),
-              const SizedBox(height: AppSpacing.small),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: _t('رقم الموبايل', 'Mobile number'),
-                  hintText: '01xxxxxxxxx',
-                  prefixIcon: const Icon(Icons.phone_android_outlined),
-                ),
-                validator: (value) =>
-                    normalizeEgyptianPhone(value ?? '') == null
-                    ? _t(
-                        'اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ01)',
-                        'Enter a valid Egyptian mobile (11 digits starting with 01)',
-                      )
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.small),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: _t('الإيميل', 'Email'),
-                  prefixIcon: const Icon(Icons.mail_outline),
-                ),
-                validator: (value) => looksLikeEmail(value ?? '')
-                    ? null
-                    : _t('اكتب إيميل صحيح', 'Enter a valid email'),
-              ),
-              const SizedBox(height: AppSpacing.small),
-              DropdownButtonFormField<String>(
-                initialValue: _governorate,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: _t('المحافظة (ساكن فين)', 'Governorate'),
-                  prefixIcon: const Icon(Icons.location_city_outlined),
-                ),
-                items: [
-                  for (final name in EgyptLocations.names)
-                    DropdownMenuItem(value: name, child: Text(name)),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _governorate = value;
-                        _area = null;
-                      }),
-                validator: (value) => value == null
-                    ? _t('اختار المحافظة', 'Choose your governorate')
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.small),
-              DropdownButtonFormField<String>(
-                // المفتاح بيتصفر مع المحافظة عشان المنطقة تتغير حسبها.
-                key: ValueKey('area-$_governorate'),
-                initialValue: _area,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: _t('المنطقة / المركز / الحي', 'Area / district'),
-                  prefixIcon: const Icon(Icons.place_outlined),
-                ),
-                items: [
-                  for (final area in EgyptLocations.areasOf(_governorate))
-                    DropdownMenuItem(value: area, child: Text(area)),
-                ],
-                onChanged: _busy || _governorate == null
-                    ? null
-                    : (value) => setState(() => _area = value),
-                validator: (value) => value == null
-                    ? _t('اختار المنطقة', 'Choose your area')
-                    : null,
-              ),
-            ] else
-              TextFormField(
-                controller: _identifierController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: _t(
-                    'الإيميل أو رقم الموبايل',
-                    'Email or mobile number',
-                  ),
-                  prefixIcon: const Icon(Icons.person_outline),
-                ),
-                validator: (value) {
-                  final v = value?.trim() ?? '';
-                  if (looksLikeEmail(v) || normalizeEgyptianPhone(v) != null) {
-                    return null;
-                  }
-                  return _t(
-                    'اكتب إيميل صحيح أو رقم موبايل مصري صحيح',
-                    'Enter a valid email or Egyptian mobile number',
-                  );
-                },
-              ),
-            const SizedBox(height: AppSpacing.small),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: !_showPassword,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: _t('الباسورد', 'Password'),
-                prefixIcon: const Icon(Icons.lock_outline),
-                suffixIcon: IconButton(
-                  icon: Icon(
-                    _showPassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                  ),
-                  onPressed: () =>
-                      setState(() => _showPassword = !_showPassword),
-                ),
-              ),
-              validator: (value) => (value?.length ?? 0) < 6
-                  ? _t(
-                      'الباسورد 6 حروف/أرقام على الأقل',
-                      'Password must be at least 6 characters',
-                    )
-                  : null,
-            ),
-            if (!_isSignUp)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: _busy ? null : _forgotPassword,
-                  child: Text(_t('نسيت الباسورد؟', 'Forgot password?')),
-                ),
-              ),
-            const SizedBox(height: AppSpacing.small),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      _isSignUp
-                          ? _t('إنشاء الحساب', 'Create account')
-                          : _t('تسجيل الدخول', 'Sign in'),
-                    ),
-            ),
-            const SizedBox(height: AppSpacing.medium),
-            Row(
-              children: [
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.small,
-                  ),
-                  child: Text(
-                    _t('أو بضغطة واحدة', 'Or with one tap'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.secondaryText),
-                  ),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.small),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _social(isGoogle: true),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'G',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xSmall),
-                  Flexible(
-                    child: Text(
-                      _t('الدخول بـ Google', 'Continue with Google'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xSmall),
-            OutlinedButton(
-              onPressed: _busy ? null : () => _social(isGoogle: false),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.facebook, color: Color(0xFF1877F2)),
-                  const SizedBox(width: AppSpacing.xSmall),
-                  Flexible(
-                    child: Text(
-                      _t('الدخول بـ Facebook', 'Continue with Facebook'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xSmall),
-            Text(
-              widget.strings.guestDescription,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.secondaryText),
             ),
           ],
         ),
@@ -659,19 +911,12 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
                 ),
               ],
               const SizedBox(height: AppSpacing.medium),
-              FilledButton(
+              FlowButton(
+                label: _codeSent
+                    ? _t('تأكيد وتغيير الباسورد', 'Confirm & reset')
+                    : _t('إرسال الكود', 'Send code'),
+                isLoading: _busy,
                 onPressed: _busy ? null : _submit,
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        _codeSent
-                            ? _t('تأكيد وتغيير الباسورد', 'Confirm & reset')
-                            : _t('إرسال الكود', 'Send code'),
-                      ),
               ),
               if (_codeSent)
                 TextButton(
@@ -1031,6 +1276,194 @@ class _AccountOption extends StatelessWidget {
             ],
           ),
           onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+/// Sign In Flo blue floating particles (same as the website canvas).
+class _FloParticles extends StatefulWidget {
+  const _FloParticles();
+
+  @override
+  State<_FloParticles> createState() => _FloParticlesState();
+}
+
+class _FloParticlesState extends State<_FloParticles>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  final _random = math.Random(7);
+  late final List<_FloParticle> _particles = List.generate(
+    50,
+    (_) => _FloParticle(
+      x: _random.nextDouble(),
+      y: _random.nextDouble(),
+      size: _random.nextDouble() * 2 + 1,
+      speedX: (_random.nextDouble() - 0.5) * 0.5,
+      speedY: (_random.nextDouble() - 0.5) * 0.5,
+      opacity: _random.nextDouble() * 0.3,
+    ),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 20),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return const SizedBox.expand();
+    }
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => CustomPaint(
+          painter: _FloParticlesPainter(
+            particles: _particles,
+            progress: _controller.value,
+          ),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+class _FloParticle {
+  const _FloParticle({
+    required this.x,
+    required this.y,
+    required this.size,
+    required this.speedX,
+    required this.speedY,
+    required this.opacity,
+  });
+
+  final double x;
+  final double y;
+  final double size;
+  final double speedX;
+  final double speedY;
+  final double opacity;
+}
+
+class _FloParticlesPainter extends CustomPainter {
+  const _FloParticlesPainter({required this.particles, required this.progress});
+
+  final List<_FloParticle> particles;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final seconds = progress * 20;
+    for (final particle in particles) {
+      var x =
+          (particle.x * size.width + particle.speedX * seconds * 10) %
+          size.width;
+      var y =
+          (particle.y * size.height + particle.speedY * seconds * 10) %
+          size.height;
+      if (x < 0) x += size.width;
+      if (y < 0) y += size.height;
+      canvas.drawCircle(
+        Offset(x, y),
+        particle.size,
+        Paint()
+          ..color = const Color(0xFF3B82F6).withValues(alpha: particle.opacity),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FloParticlesPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// Sign In Flo social button with the blue/purple/pink hover gradient.
+class _FloSocialButton extends StatefulWidget {
+  const _FloSocialButton({
+    required this.label,
+    required this.onPressed,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  State<_FloSocialButton> createState() => _FloSocialButtonState();
+}
+
+class _FloSocialButtonState extends State<_FloSocialButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.label,
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onPressed,
+              onHighlightChanged: (value) => setState(() => _hovered = value),
+              borderRadius: BorderRadius.circular(8),
+              child: Ink(
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFE4E4E7)),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      AnimatedPositionedDirectional(
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeInOut,
+                        start: _hovered ? 0 : -400,
+                        top: 0,
+                        bottom: 0,
+                        width: 400,
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(0x333B82F6),
+                                Color(0x33A855F7),
+                                Color(0x33EC4899),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      widget.child,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

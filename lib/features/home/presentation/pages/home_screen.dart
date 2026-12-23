@@ -10,6 +10,7 @@ import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../features/products/application/catalog_providers.dart';
 import '../../../../shared/widgets/responsive_content.dart';
+import '../../../../shared/widgets/flow_button.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/home_product_card.dart';
 import '../widgets/home_section_header.dart';
@@ -344,16 +345,11 @@ class _HeroSliderState extends State<_HeroSlider> {
           PositionedDirectional(
             start: AppSpacing.medium,
             bottom: AppSpacing.medium,
-            child: FilledButton.icon(
+            child: FlowButton(
+              label: isArabic ? 'شوف العرض' : 'See offer',
+              expand: false,
+              height: 44,
               onPressed: () => context.go('/categories'),
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: Text(isArabic ? 'شوف العرض' : 'See offer'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
             ),
           ),
         ],

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_strings.dart';
-import '../../../../core/services/whatsapp_service.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/application/cart_provider.dart';
@@ -19,6 +18,7 @@ import '../../../../shared/widgets/responsive_content.dart';
 import '../../application/order_draft_provider.dart';
 import '../../data/repositories/supabase_order_recorder.dart';
 import '../../domain/entities/order_draft.dart';
+import '../../domain/entities/order_receipt.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -239,18 +239,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         locale: locale.languageCode,
       );
       if (!mounted) return;
-      if (!WhatsAppService.isConfigured) {
-        _showMessage('${strings.draftSaved} ${strings.whatsappNotConfigured}');
-        return;
-      }
-
       final ar = strings.isArabic;
       String money(int amount) => moneyText(context, amount);
+      final reference = 'OZT-APP-${draft.id}';
       final message = [
         ar
             ? 'طلب جديد من تطبيق One Zero Three'
             : 'New order from the One Zero Three app',
-        '${ar ? 'رقم الطلب' : 'Order number'}: ${draft.id}',
+        '${ar ? 'رقم الطلب' : 'Order number'}: $reference',
         '',
         ar ? 'المنتجات:' : 'Items:',
         for (final line in lines)
@@ -267,7 +263,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         '${strings.address}: ${draft.address}',
         if (draft.notes != null) '${strings.notes}: ${draft.notes}',
       ].join('\n');
-      await WhatsAppService.open(message: message);
+      final receipt = OrderReceiptData(
+        reference: reference,
+        createdAt: draft.createdAt,
+        fullName: draft.fullName,
+        phoneNumber: draft.phoneNumber,
+        address: draft.address,
+        notes: draft.notes,
+        items: [
+          for (final line in lines)
+            ReceiptItemData(
+              name: line.product.nameFor(locale),
+              quantity: line.quantity,
+              price: line.product.price,
+            ),
+        ],
+        subtotal: subtotal,
+        shipping: shipping,
+        total: grandTotal,
+        whatsappMessage: message,
+      );
+      await ref.read(cartProvider.notifier).clear();
+      if (!mounted) return;
+      context.go('/order-success', extra: receipt);
     } on PlatformException {
       if (mounted) _showMessage(strings.errorTitle);
     } on StateError {

@@ -14,6 +14,7 @@ import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../shared/widgets/app_header.dart';
 import '../../../../shared/widgets/app_image.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/flow_button.dart';
 import '../../../../shared/widgets/product_card.dart';
 import '../../../../shared/widgets/product_price.dart';
 import '../../../../shared/widgets/responsive_content.dart';
@@ -269,7 +270,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 ),
                 const SizedBox(width: AppSpacing.small),
                 Expanded(
-                  child: FilledButton.icon(
+                  child: FlowButton(
+                    label: product.inStock
+                        ? strings.addToCart
+                        : strings.outOfStock,
+                    icon: Icons.add_shopping_cart_outlined,
                     onPressed: product.inStock
                         ? () => addProductToCart(
                             context,
@@ -278,12 +283,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             quantity: _quantity,
                           )
                         : null,
-                    icon: const Icon(Icons.add_shopping_cart_outlined),
-                    label: Text(
-                      product.inStock ? strings.addToCart : strings.outOfStock,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
                 ),
               ],

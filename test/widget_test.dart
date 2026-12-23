@@ -8,6 +8,7 @@ import 'package:one_zero_three_app/app/app.dart';
 import 'package:one_zero_three_app/app/router/app_router.dart';
 import 'package:one_zero_three_app/features/categories/presentation/pages/category_products_screen.dart';
 import 'package:one_zero_three_app/features/onboarding/data/repositories/onboarding_preferences_repository.dart';
+import 'package:one_zero_three_app/features/checkout/presentation/widgets/receipt_printer.dart';
 import 'package:one_zero_three_app/features/products/application/catalog_providers.dart';
 
 import 'catalog_fixture.dart';
@@ -215,15 +216,50 @@ void main() {
 
     expect(find.text('إنشاء حساب'), findsWidgets);
     expect(find.text('الإيميل أو رقم الموبايل'), findsOneWidget);
-    expect(find.text('نسيت الباسورد؟'), findsOneWidget);
+    expect(find.text('نسيت كلمة السر؟'), findsOneWidget);
+    expect(find.text('أهلًا بعودتك'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('الدخول بـ Facebook'),
+      find.byTooltip('الدخول بـ Facebook'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('الدخول بـ Google'), findsOneWidget);
-    expect(find.text('الدخول بـ Facebook'), findsOneWidget);
+    expect(find.byTooltip('الدخول بـ Google'), findsOneWidget);
+    expect(find.byTooltip('الدخول بـ Facebook'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('receipt prints, tears by button and by drag', (tester) async {
+    var tears = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Center(
+              child: ReceiptPrinter(
+                orderNumber: 'OZT-APP-1',
+                date: '23/12/2026 23:50',
+                phone: '01000000000',
+                items: const [
+                  ReceiptItemData(name: 'سبيكر', quantity: 1, price: 240),
+                ],
+                shipping: 75,
+                customerLines: const ['الاسم: أحمد', 'الدفع: عند الاستلام'],
+                onTear: () => tears++,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('بيطبع'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 2400));
+    expect(find.text('اقطع الإيصال'), findsOneWidget);
+    expect(find.text('315 ج.م.'), findsWidgets);
+    await tester.tap(find.text('اقطع الإيصال'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tears, 1);
+    expect(find.text('تم تأكيد الأوردر'), findsOneWidget);
   });
 }

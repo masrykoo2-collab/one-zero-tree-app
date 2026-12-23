@@ -7,7 +7,9 @@ import '../../features/account/presentation/pages/favorites_screen.dart';
 import '../../features/cart/presentation/pages/cart_screen.dart';
 import '../../features/categories/presentation/pages/categories_screen.dart';
 import '../../features/categories/presentation/pages/category_products_screen.dart';
+import '../../features/checkout/domain/entities/order_receipt.dart';
 import '../../features/checkout/presentation/pages/checkout_screen.dart';
+import '../../features/checkout/presentation/pages/order_success_screen.dart';
 import '../../features/home/presentation/pages/home_screen.dart';
 import '../../features/home/presentation/pages/splash_screen.dart';
 import '../../features/onboarding/application/onboarding_providers.dart';
@@ -98,6 +100,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/checkout',
         pageBuilder: (context, state) =>
             _animatedPage(state, const CheckoutScreen()),
+      ),
+      GoRoute(
+        path: '/order-success',
+        redirect: (context, state) =>
+            state.extra is OrderReceiptData ? null : '/account',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          OrderSuccessScreen(receipt: state.extra! as OrderReceiptData),
+        ),
       ),
       GoRoute(
         path: '/tracking',

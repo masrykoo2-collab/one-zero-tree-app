@@ -6,6 +6,7 @@ import '../../design_system/tokens/app_radii.dart';
 import '../../design_system/tokens/app_spacing.dart';
 import '../../features/products/domain/entities/product.dart';
 import 'app_image.dart';
+import 'flow_button.dart';
 import 'product_price.dart';
 import 'stock_badge.dart';
 
@@ -108,23 +109,13 @@ class ProductCard extends StatelessWidget {
               const Spacer(),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: FlowButton(
+                  label: product.inStock
+                      ? strings.addToCart
+                      : strings.outOfStock,
+                  icon: Icons.add_shopping_cart_outlined,
+                  height: 44,
                   onPressed: product.inStock ? onAdd : null,
-                  icon: const Icon(Icons.add_shopping_cart_outlined, size: 18),
-                  label: Text(
-                    product.inStock ? strings.addToCart : strings.outOfStock,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(48, 44),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.small,
-                    ),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadii.buttonBorderRadius,
-                    ),
-                  ),
                 ),
               ),
             ],

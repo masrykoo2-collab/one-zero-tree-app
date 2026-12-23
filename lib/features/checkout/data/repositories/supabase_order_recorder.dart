@@ -24,21 +24,23 @@ Future<void> recordOrderBestEffort({
     // rejected by RLS; generate the order id here instead.
     final orderId = _uuidV4();
     await client.from('orders').insert({
-          'id': orderId,
-          'reference_id': reference,
-          'idempotency_key': 'app-${draft.id}',
-          'payload_hash': 'app-record-only',
-          'status': 'pending',
-          'customer_full_name': draft.fullName,
-          'customer_phone': draft.phoneNumber,
-          'address_line1': draft.address,
-          'notes': draft.notes,
-          'locale': locale,
-          'payment_method': 'cod',
-          'subtotal_egp': subtotal,
-          'shipping_egp': shipping,
-          'total_egp': draft.total,
-        });
+      'id': orderId,
+      'reference_id': reference,
+      'idempotency_key': 'app-${draft.id}',
+      'payload_hash': 'app-record-only',
+      'status': 'pending',
+      if (client.auth.currentUser != null)
+        'customer_id': client.auth.currentUser!.id,
+      'customer_full_name': draft.fullName,
+      'customer_phone': draft.phoneNumber,
+      'address_line1': draft.address,
+      'notes': draft.notes,
+      'locale': locale,
+      'payment_method': 'cod',
+      'subtotal_egp': subtotal,
+      'shipping_egp': shipping,
+      'total_egp': draft.total,
+    });
     await client.from('order_items').insert([
       for (final line in lines)
         {
