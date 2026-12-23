@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +10,6 @@ import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../features/products/application/catalog_providers.dart';
 import '../../../../shared/widgets/responsive_content.dart';
-import '../../../../shared/widgets/flow_button.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/home_product_card.dart';
 import '../widgets/home_section_header.dart';
@@ -261,10 +259,20 @@ class _HeroSliderState extends State<_HeroSlider> {
     initialPage: _initialPage,
   );
   int _page = 0;
+  // (image, category slug) — tapping a slide opens its category directly.
   static const _slides = [
-    'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
-    'https://wan-zero-three.vercel.app/images/homepage/Slider2.png',
-    'https://wan-zero-three.vercel.app/images/homepage/Slider3.png',
+    (
+      'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
+      'airpods-earbuds',
+    ),
+    (
+      'https://wan-zero-three.vercel.app/images/homepage/Slider2.png',
+      'lighting-photography',
+    ),
+    (
+      'https://wan-zero-three.vercel.app/images/homepage/Slider3.png',
+      'lighting-photography',
+    ),
   ];
 
   @override
@@ -275,67 +283,55 @@ class _HeroSliderState extends State<_HeroSlider> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Column(
       children: [
         AspectRatio(
           aspectRatio: 1080 / 1242,
-          child: Stack(
-            children: [
-              PageView.builder(
-                controller: _controller,
-                onPageChanged: (i) =>
-                    setState(() => _page = i % _slides.length),
-                itemBuilder: (context, index) {
-                  final slide = _slides[index % _slides.length];
-                  return AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, child) {
-                      var delta = 0.0;
-                      if (_controller.position.hasContentDimensions) {
-                        delta =
-                            (_controller.page ?? _initialPage.toDouble()) -
-                            index;
-                      }
-                      final distance = delta.abs().clamp(0.0, 1.0);
-                      // Coverflow: centre card straight and full size,
-                      // neighbours tilt in 3D, shrink and fade.
-                      final rotateY = delta.clamp(-1.0, 1.0) * 0.75;
-                      final scale = 1 - distance * 0.14;
-                      final opacity = 1 - distance * 0.35;
-                      return Opacity(
-                        opacity: opacity,
-                        child: Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.identity()
-                            ..setEntry(3, 2, 0.0012)
-                            ..rotateY(rotateY)
-                            ..scaleByDouble(scale, scale, 1, 1),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: _NetImage(slide, fit: BoxFit.cover),
-                      ),
+          child: PageView.builder(
+            controller: _controller,
+            onPageChanged: (i) => setState(() => _page = i % _slides.length),
+            itemBuilder: (context, index) {
+              final slide = _slides[index % _slides.length];
+              return AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  var delta = 0.0;
+                  if (_controller.position.hasContentDimensions) {
+                    delta =
+                        (_controller.page ?? _initialPage.toDouble()) - index;
+                  }
+                  final distance = delta.abs().clamp(0.0, 1.0);
+                  // Coverflow: centre card straight and full size,
+                  // neighbours tilt in 3D, shrink and fade.
+                  final rotateY = delta.clamp(-1.0, 1.0) * 0.75;
+                  final scale = 1 - distance * 0.14;
+                  final opacity = 1 - distance * 0.35;
+                  return Opacity(
+                    opacity: opacity,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0012)
+                        ..rotateY(rotateY)
+                        ..scaleByDouble(scale, scale, 1, 1),
+                      child: child,
                     ),
                   );
                 },
-              ),
-              PositionedDirectional(
-                start: AppSpacing.medium,
-                bottom: AppSpacing.medium,
-                child: FlowButton(
-                  label: isArabic ? 'شوف العرض' : 'See offer',
-                  expand: false,
-                  height: 44,
-                  onPressed: () => context.go('/categories'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: GestureDetector(
+                    key: ValueKey<String>('hero-slide-${slide.$2}'),
+                    onTap: () =>
+                        context.push('/categories/${slide.$2}/products'),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: _NetImage(slide.$1, fit: BoxFit.cover),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
         const SizedBox(height: AppSpacing.small),
