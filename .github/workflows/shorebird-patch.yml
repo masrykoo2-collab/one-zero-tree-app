@@ -1,0 +1,36 @@
+name: Shorebird Patch
+
+on:
+  workflow_dispatch:
+
+jobs:
+  patch-android:
+    name: Patch Android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          flutter-version: 3.50.2
+
+      - name: Shorebird Patch
+        id: shorebird-patch
+        uses: shorebirdtech/shorebird-patch@v1
+        with:
+          platform: android
+          release-version: 1.0.1+2
+          track: stable
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+
+      - name: Report patch number
+        run: echo "Patch number ${{ steps.shorebird-patch.outputs.patch-number }}"
