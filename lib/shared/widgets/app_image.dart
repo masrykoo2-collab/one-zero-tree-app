@@ -30,6 +30,7 @@ class AppImage extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: fit,
+                memCacheWidth: 800,
                 placeholder: (context, url) => const _ImagePlaceholder(
                   icon: Icons.image_outlined,
                   loading: true,

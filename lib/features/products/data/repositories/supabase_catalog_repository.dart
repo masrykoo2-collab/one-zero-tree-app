@@ -73,9 +73,14 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
     client,
     'categories',
     'slug,name_ar,name_en,image_url,coming_soon,sort_order',
-    orderBy: 'sort_order',
+    orderBy: 'sort_order,slug',
   );
-  final brandRows = await _fetchAll(client, 'brands', 'slug,name_ar,name_en');
+  final brandRows = await _fetchAll(
+    client,
+    'brands',
+    'slug,name_ar,name_en',
+    orderBy: 'slug',
+  );
   final brandNames = {
     for (final b in brandRows)
       b['slug'] as String: (
@@ -90,12 +95,13 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
         'short_description_ar,short_description_en,long_description_ar,'
         'long_description_en,price,featured,is_best_seller,is_new,'
         'youtube_video_url,sort_order',
-    orderBy: 'sort_order',
+    orderBy: 'sort_order,id',
   );
   final variantRows = await _fetchAll(
     client,
     'public_product_variants',
     'product_id,price_egp,in_stock',
+    orderBy: 'product_id',
   );
   final inStock = <String, bool>{};
   final variantPrice = <String, num>{};
@@ -108,7 +114,7 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
     client,
     'product_images',
     'product_id,url,is_primary,sort_order',
-    orderBy: 'sort_order',
+    orderBy: 'product_id,sort_order',
   );
   final images = <String, List<String>>{};
   final primary = <String, String>{};
