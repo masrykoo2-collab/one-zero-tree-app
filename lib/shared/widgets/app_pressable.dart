@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart' show SemanticsSortKey;
 
 import '../../design_system/tokens/app_colors.dart';
 import '../../design_system/tokens/app_motion.dart';
@@ -9,6 +10,7 @@ class AppPressable extends StatefulWidget {
     this.onPressed,
     this.enabled = true,
     this.semanticLabel,
+    this.semanticSortKey,
     this.borderRadius,
     this.pressScale = AppMotion.pressScale,
     super.key,
@@ -18,6 +20,7 @@ class AppPressable extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool enabled;
   final String? semanticLabel;
+  final SemanticsSortKey? semanticSortKey;
   final BorderRadius? borderRadius;
   final double pressScale;
 
@@ -45,6 +48,7 @@ class _AppPressableState extends State<AppPressable> {
         button: true,
         enabled: interactive,
         label: widget.semanticLabel,
+        sortKey: widget.semanticSortKey,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: interactive

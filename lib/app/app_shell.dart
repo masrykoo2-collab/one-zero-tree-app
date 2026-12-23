@@ -6,24 +6,34 @@ import 'package:material_ui/material_ui.dart';
 import '../core/localization/app_strings.dart';
 import '../core/services/whatsapp_service.dart';
 import '../features/cart/application/cart_provider.dart';
+import '../features/categories/presentation/widgets/category_picker_sheet.dart';
 import '../shared/widgets/app_bottom_navigation.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final activeIndex = switch (navigationShell.currentIndex) {
-      0 => 0,
-      1 => 1,
-      2 => 3,
-      _ => 4,
-    };
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  bool _categoryPickerOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeIndex = _categoryPickerOpen
+        ? 1
+        : switch (widget.navigationShell.currentIndex) {
+            0 => 0,
+            1 => 1,
+            2 => 3,
+            _ => 4,
+          };
 
     return Scaffold(
-      body: SafeArea(child: navigationShell),
+      body: SafeArea(child: widget.navigationShell),
       bottomNavigationBar: AppBottomNavigation(
         selectedIndex: activeIndex,
         cartCount: ref.watch(cartCountProvider),
@@ -32,19 +42,33 @@ class AppShell extends ConsumerWidget {
             _openWhatsApp(context);
             return;
           }
+          if (index == 1) {
+            _openCategoryPicker(context);
+            return;
+          }
           final branchIndex = switch (index) {
             0 => 0,
-            1 => 1,
             3 => 2,
             _ => 3,
           };
-          navigationShell.goBranch(
+          widget.navigationShell.goBranch(
             branchIndex,
-            initialLocation: branchIndex == navigationShell.currentIndex,
+            initialLocation: branchIndex == widget.navigationShell.currentIndex,
           );
         },
       ),
     );
+  }
+
+  Future<void> _openCategoryPicker(BuildContext context) async {
+    setState(() => _categoryPickerOpen = true);
+    try {
+      final categoryId = await showCategoryPickerSheet(context);
+      if (!mounted || categoryId == null) return;
+      this.context.push('/categories/$categoryId/products');
+    } finally {
+      if (mounted) setState(() => _categoryPickerOpen = false);
+    }
   }
 
   Future<void> _openWhatsApp(BuildContext context) async {

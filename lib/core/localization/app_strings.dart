@@ -29,6 +29,7 @@ class AppStrings {
   String get creators => _text('اختيارات صنّاع المحتوى', 'Creator essentials');
   String get partners => _text('شركاؤنا', 'Our partners');
   String get categoriesTitle => _text('تسوّق حسب الفئة', 'Shop by category');
+  String get browseCategories => _text('تصفح الفئات', 'Browse categories');
   String get allCategories => _text('جميع الفئات', 'All categories');
   String get homeCategoriesEmptyTitle =>
       _text('لا توجد فئات متاحة حاليًا', 'No categories available yet');

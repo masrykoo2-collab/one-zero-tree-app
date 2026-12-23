@@ -7,6 +7,8 @@ import '../../design_system/tokens/app_colors.dart';
 /// Floating bottom bar matching the website: glass rounded bar with a
 /// raised green WhatsApp button in the center.
 class AppBottomNavigation extends StatelessWidget {
+  static const double categoryPickerClearance = 92;
+
   const AppBottomNavigation({
     required this.selectedIndex,
     required this.cartCount,
@@ -67,6 +69,7 @@ class AppBottomNavigation extends StatelessWidget {
                               selected: selectedIndex == index,
                               badgeCount: index == 3 ? cartCount : 0,
                               onTap: () => onSelected(index),
+                              key: ValueKey<String>('bottom-navigation-$index'),
                             ),
                     ),
                 ],
@@ -151,6 +154,7 @@ class _NavigationItem extends StatelessWidget {
     required this.selected,
     required this.badgeCount,
     required this.onTap,
+    super.key,
   });
 
   final IconData icon;

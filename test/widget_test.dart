@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:one_zero_three_app/app/app.dart';
 import 'package:one_zero_three_app/app/router/app_router.dart';
+import 'package:one_zero_three_app/features/categories/presentation/pages/category_products_screen.dart';
 import 'package:one_zero_three_app/features/onboarding/data/repositories/onboarding_preferences_repository.dart';
 import 'package:one_zero_three_app/features/products/application/catalog_providers.dart';
 
@@ -80,6 +82,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('bottom category item opens the picker and navigates', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.byKey(const ValueKey<String>('bottom-navigation-1')));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+
+    expect(find.text('تصفح الفئات'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('category-picker-close')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('category-picker-cables')),
+      findsOneWidget,
+    );
+    final semanticsHandle = tester.ensureSemantics();
+    final cableSemanticsFinder = find.bySemanticsLabel('كابلات');
+    expect(cableSemanticsFinder, findsOneWidget);
+    final cableSemantics = tester
+        .getSemantics(cableSemanticsFinder)
+        .getSemanticsData();
+    expect(cableSemantics.hasAction(SemanticsAction.tap), isTrue);
+    semanticsHandle.dispose();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('category-picker-cables')),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('تصفح الفئات'), findsNothing);
+    expect(find.byType(CategoryProductsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('search finds real products by Arabic name', (tester) async {
     await tester.pumpWidget(appWithCatalog());
     await tester.pump(const Duration(milliseconds: 1300));
@@ -134,7 +186,7 @@ void main() {
     for (var scroll = 0; scroll < 3; scroll++) {
       await tester.drag(homeList, const Offset(0, -600));
       await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
     }
 
     expect(find.text('لا توجد فئات متاحة حاليًا'), findsOneWidget);

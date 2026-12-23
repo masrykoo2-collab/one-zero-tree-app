@@ -1,4 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:one_zero_three_app/features/categories/application/category_picker_provider.dart';
+import 'package:one_zero_three_app/features/products/application/catalog_providers.dart';
 
 import 'catalog_fixture.dart';
 
@@ -10,6 +14,21 @@ void main() {
     expect(catalog.products.length, greaterThan(50));
     expect(catalog.products.every((p) => p.price > 0), isTrue);
     expect(catalog.products.every((p) => p.imageUrl != null), isTrue);
+  });
+
+  test('category picker keeps the website category order', () {
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(catalog)],
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      container
+          .read(categoryPickerCategoriesProvider)
+          .map((category) => category.id)
+          .take(4),
+      ['computer', 'speakers', 'chargers', 'cables'],
+    );
   });
 
   test('search matches Arabic catalog content', () {
