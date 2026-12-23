@@ -526,7 +526,20 @@ class _AuthFormsState extends State<_AuthForms> {
     }
   }
 
+  // Forgot-password is disabled until a verified sending domain/email
+  // service is ready (owner decision 2026-12-23): the button only shows
+  // «الخدمة غير متاحة حاليًا» and never sends a code. Flip to true once
+  // custom SMTP + the OTP template are live.
+  static const bool _forgotPasswordEnabled = false;
+
   Future<void> _forgotPassword() async {
+    if (!_forgotPasswordEnabled) {
+      _showMessage(
+        context,
+        _t('الخدمة غير متاحة حاليًا', 'This service is currently unavailable'),
+      );
+      return;
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
