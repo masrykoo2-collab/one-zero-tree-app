@@ -80,6 +80,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
+    - shorebird.yaml
   fonts:
     - family: IBM Plex Sans Arabic
       fonts:
