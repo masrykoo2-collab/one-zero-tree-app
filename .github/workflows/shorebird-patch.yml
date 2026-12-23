@@ -27,7 +27,7 @@ jobs:
         uses: shorebirdtech/shorebird-patch@v1
         with:
           platform: android
-          release-version: 1.0.1+2
+          release-version: 1.0.2+3
           track: stable
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
