@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -255,8 +254,12 @@ class _HeroSlider extends StatefulWidget {
 }
 
 class _HeroSliderState extends State<_HeroSlider> {
-  final _controller = PageController();
-  Timer? _autoPlay;
+  // Start deep in a virtual list so swiping loops endlessly both ways.
+  static const _initialPage = 3000;
+  final _controller = PageController(
+    viewportFraction: 0.72,
+    initialPage: _initialPage,
+  );
   int _page = 0;
   static const _slides = [
     'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
@@ -265,23 +268,7 @@ class _HeroSliderState extends State<_HeroSlider> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    // Auto-play: advance one slide every 3 seconds exactly.
-    _autoPlay = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (!_controller.hasClients) return;
-      final next = (_page + 1) % _slides.length;
-      _controller.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
-  @override
   void dispose() {
-    _autoPlay?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -289,63 +276,104 @@ class _HeroSliderState extends State<_HeroSlider> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return AspectRatio(
-      aspectRatio: 1080 / 1242,
-      child: Stack(
-        children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: _slides.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, index) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: _NetImage(_slides[index], fit: BoxFit.cover),
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            end: AppSpacing.medium,
-            bottom: AppSpacing.medium,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < _slides.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: i == _page ? 22 : 7,
-                      height: 7,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(
-                        color: i == _page
-                            ? AppColors.accentOnDark
-                            : Colors.white.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(999),
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 1080 / 1242,
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: _controller,
+                onPageChanged: (i) =>
+                    setState(() => _page = i % _slides.length),
+                itemBuilder: (context, index) {
+                  final slide = _slides[index % _slides.length];
+                  return AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) {
+                      var delta = 0.0;
+                      if (_controller.position.hasContentDimensions) {
+                        delta =
+                            (_controller.page ?? _initialPage.toDouble()) -
+                            index;
+                      }
+                      final distance = delta.abs().clamp(0.0, 1.0);
+                      // Coverflow: centre card straight and full size,
+                      // neighbours tilt in 3D, shrink and fade.
+                      final rotateY = delta.clamp(-1.0, 1.0) * 0.75;
+                      final scale = 1 - distance * 0.14;
+                      final opacity = 1 - distance * 0.35;
+                      return Opacity(
+                        opacity: opacity,
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.0012)
+                            ..rotateY(rotateY)
+                            ..scaleByDouble(scale, scale, 1, 1),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: _NetImage(slide, fit: BoxFit.cover),
                       ),
                     ),
-                ],
+                  );
+                },
               ),
-            ),
+              PositionedDirectional(
+                start: AppSpacing.medium,
+                bottom: AppSpacing.medium,
+                child: FlowButton(
+                  label: isArabic ? 'شوف العرض' : 'See offer',
+                  expand: false,
+                  height: 44,
+                  onPressed: () => context.go('/categories'),
+                ),
+              ),
+            ],
           ),
-          PositionedDirectional(
-            start: AppSpacing.medium,
-            bottom: AppSpacing.medium,
-            child: FlowButton(
-              label: isArabic ? 'شوف العرض' : 'See offer',
-              expand: false,
-              height: 44,
-              onPressed: () => context.go('/categories'),
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.small),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < _slides.length; i++)
+              GestureDetector(
+                onTap: () {
+                  final current = _controller.page?.round() ?? _initialPage;
+                  var target = current - (current % _slides.length) + i;
+                  if ((target - current).abs() > 1) {
+                    target += target > current
+                        ? -_slides.length
+                        : _slides.length;
+                  }
+                  _controller.animateToPage(
+                    target,
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                  );
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: i == _page ? 22 : 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: i == _page
+                        ? AppColors.primary
+                        : AppColors.secondaryText.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
