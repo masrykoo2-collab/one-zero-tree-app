@@ -141,7 +141,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('account page offers Google sign in', (tester) async {
+  testWidgets('account page offers sign in, sign up, Google and Facebook', (
+    tester,
+  ) async {
     final container = ProviderContainer(
       overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
     );
@@ -159,7 +161,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('تسجيل الدخول بـ Google'), findsOneWidget);
+    expect(find.text('إنشاء حساب'), findsWidgets);
+    expect(find.text('الإيميل أو رقم الموبايل'), findsOneWidget);
+    expect(find.text('نسيت الباسورد؟'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('الدخول بـ Facebook'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('الدخول بـ Google'), findsOneWidget);
+    expect(find.text('الدخول بـ Facebook'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
