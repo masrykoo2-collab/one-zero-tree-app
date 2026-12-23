@@ -1,0 +1,134 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../design_system/tokens/app_colors.dart';
+import '../../../../design_system/tokens/app_spacing.dart';
+import '../../../../features/cart/presentation/add_to_cart.dart';
+import '../../../../features/products/application/catalog_providers.dart';
+import '../../../../features/products/domain/entities/product.dart';
+import '../../../../shared/widgets/product_card.dart';
+
+/// The 4 home promo banners, same slugs as the website /offers pages.
+const promoBannerTitles = <String, (String, String)>{
+  'earbuds': ('AirPods', 'AirPods'),
+  'smart-watches': ('ساعات ذكية', 'Smart watches'),
+  'creator-gear': ('منتجات صناعة المحتوى', 'Creator gear'),
+  'phone-cases': ('iPhone XR', 'iPhone XR'),
+};
+
+/// Dedicated page per promo banner. Its products are chosen per banner in
+/// the database table `promo_banner_products` (banner_slug + product_slug
+/// + sort_order), so Ahmed can change them from the dashboard/DB with no
+/// code change. Empty (or table not applied yet) shows «قريبًا».
+class OfferPageScreen extends ConsumerStatefulWidget {
+  const OfferPageScreen({required this.slug, super.key});
+
+  final String slug;
+
+  @override
+  ConsumerState<OfferPageScreen> createState() => _OfferPageScreenState();
+}
+
+class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
+  List<String> _productSlugs = const [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('promo_banner_products')
+          .select('product_slug')
+          .eq('banner_slug', widget.slug)
+          .eq('is_active', true)
+          .order('sort_order');
+      if (!mounted) return;
+      setState(() {
+        _productSlugs = [for (final row in rows) row['product_slug'] as String];
+        _loaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loaded = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final title = promoBannerTitles[widget.slug];
+    final byId = {for (final p in ref.watch(productsProvider)) p.id: p};
+    final products = <Product>[
+      for (final slug in _productSlugs)
+        if (byId[slug] != null) byId[slug]!,
+    ];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.medium,
+        AppSpacing.medium,
+        AppSpacing.medium,
+        AppSpacing.xLarge,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title == null ? widget.slug : (isAr ? title.$1 : title.$2),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.large),
+          if (!_loaded)
+            const Center(child: CircularProgressIndicator())
+          else if (products.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 80),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.hourglass_empty,
+                    size: 56,
+                    color: AppColors.secondaryText,
+                  ),
+                  const SizedBox(height: AppSpacing.medium),
+                  Text(
+                    isAr ? 'قريبًا' : 'Coming soon',
+                    key: const ValueKey<String>('offer-coming-soon'),
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: products.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: AppSpacing.small,
+                crossAxisSpacing: AppSpacing.small,
+                childAspectRatio: 0.62,
+              ),
+              itemBuilder: (context, index) {
+                final product = products[index];
+                return ProductCard(
+                  product: product,
+                  onTap: () => context.push('/products/${product.id}'),
+                  onAdd: () => addProductToCart(context, ref, product),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}

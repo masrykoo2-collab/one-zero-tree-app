@@ -114,13 +114,6 @@ class _CategoryProductsScreenState
               title: category.first.nameFor(locale),
               showBack: true,
               onBack: () => context.pop(),
-              actions: [
-                IconButton(
-                  tooltip: strings.search,
-                  onPressed: () => context.push('/search'),
-                  icon: const Icon(Icons.search),
-                ),
-              ],
             ),
             Padding(
               padding: const EdgeInsets.symmetric(

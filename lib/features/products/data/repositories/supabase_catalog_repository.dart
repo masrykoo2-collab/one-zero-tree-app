@@ -94,7 +94,7 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
     'id,slug,category_slug,brand_slug,name_ar,name_en,'
         'short_description_ar,short_description_en,long_description_ar,'
         'long_description_en,price,featured,is_best_seller,is_new,'
-        'youtube_video_url,sort_order',
+        'youtube_video_url,video_cover_mobile_url,review_cover_image_url,sort_order',
     orderBy: 'sort_order,id',
   );
   final variantRows = await _fetchAll(
@@ -159,6 +159,16 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
         imageUrl: primary[p['id']] ?? images[p['id']]?.firstOrNull,
         galleryUrls: images[p['id']] ?? const [],
         videoReviewUrl: p['youtube_video_url'] as String?,
+        videoCoverMobileUrl: () {
+          final mobile = AppConfig.absoluteImageUrl(
+            p['video_cover_mobile_url'] as String?,
+          );
+          if (mobile.isNotEmpty) return mobile;
+          final review = AppConfig.absoluteImageUrl(
+            p['review_cover_image_url'] as String?,
+          );
+          return review.isEmpty ? null : review;
+        }(),
         featured: p['featured'] as bool? ?? false,
         isBestSeller: p['is_best_seller'] as bool? ?? false,
         isNew: p['is_new'] as bool? ?? false,
@@ -166,6 +176,30 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
   ];
 
   return CatalogData(categories: categories, products: products);
+}
+
+/// Lightweight stock/price refresh: re-reads only the public variants
+/// view (the same source the catalog load uses) so quantity changes made
+/// in the dashboard appear without restarting the app.
+Future<Map<String, ({bool inStock, int price})>> fetchStockState(
+  SupabaseClient client,
+) async {
+  final variantRows = await _fetchAll(
+    client,
+    'public_product_variants',
+    'product_id,price_egp,in_stock',
+    orderBy: 'product_id',
+  );
+  final state = <String, ({bool inStock, int price})>{};
+  for (final v in variantRows) {
+    final id = v['product_id'] as String;
+    final prev = state[id];
+    state[id] = (
+      inStock: (prev?.inStock ?? false) || (v['in_stock'] as bool? ?? false),
+      price: prev?.price ?? ((v['price_egp'] as num?) ?? 0).round(),
+    );
+  }
+  return state;
 }
 
 extension<T> on List<T> {

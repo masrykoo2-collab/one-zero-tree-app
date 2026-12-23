@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -261,5 +262,256 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(tears, 1);
     expect(find.text('تم تأكيد الأوردر'), findsOneWidget);
+  });
+
+  testWidgets('top bar everywhere, bottom dock only on browsing pages', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final topBar = find.byKey(const ValueKey<String>('store-top-bar'));
+    final dock = find.byKey(const ValueKey<String>('bottom-navigation-0'));
+    Future<void> go(String route) async {
+      container.read(appRouterProvider).go(route);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    // Browsing pages: both bars.
+    for (final route in [
+      '/home',
+      '/categories',
+      '/categories/speakers/products',
+      '/search',
+      '/favorites',
+      '/cart',
+    ]) {
+      await go(route);
+      expect(topBar, findsOneWidget, reason: 'top bar on $route');
+      expect(dock, findsOneWidget, reason: 'dock on $route');
+    }
+    // Product / account / checkout / tracking: top bar only.
+    for (final route in [
+      '/products/kisonli-c100',
+      '/account',
+      '/checkout',
+      '/tracking',
+    ]) {
+      await go(route);
+      expect(topBar, findsOneWidget, reason: 'top bar on $route');
+      expect(dock, findsNothing, reason: 'no dock on $route');
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('back on home warns first, second press exits', (tester) async {
+    final platformCalls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          platformCalls.add(call);
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await tester.pumpWidget(appWithCatalog());
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('تسوّق حسب الفئة'), findsOneWidget);
+
+    // First back press: warning only, no exit.
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('دوس تاني للخروج'), findsOneWidget);
+    expect(
+      platformCalls.where((c) => c.method == 'SystemNavigator.pop'),
+      isEmpty,
+    );
+    expect(find.text('تسوّق حسب الفئة'), findsOneWidget);
+
+    // Second back press shortly after: exit.
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      platformCalls.where((c) => c.method == 'SystemNavigator.pop'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('tapping the logo returns home from every page', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final logo = find.byKey(const ValueKey<String>('store-top-bar-logo'));
+    for (final route in [
+      '/categories',
+      '/categories/speakers/products',
+      '/products/kisonli-c100',
+      '/search',
+      '/favorites',
+      '/cart',
+      '/account',
+      '/checkout',
+      '/tracking',
+    ]) {
+      container.read(appRouterProvider).go(route);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(logo, findsOneWidget, reason: 'logo on $route');
+      await tester.tap(logo);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        container.read(appRouterProvider).state.uri.path,
+        '/home',
+        reason: 'logo tap from $route goes home',
+      );
+      expect(find.text('تسوّق حسب الفئة'), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('info pages show website policies and about text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    container.read(appRouterProvider).go('/info/returns');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('شروط الاستبدال والاسترجاع'), findsOneWidget);
+    expect(
+      find.textContaining('سياسة واضحة وعادلة تضمن حقك'),
+      findsOneWidget,
+    );
+
+    container.read(appRouterProvider).go('/info/about');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('إحنا مين'), findsOneWidget);
+    expect(find.textContaining('نحن براند One Zero Three'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('promo banner page is coming soon while empty', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    for (final slug in [
+      'earbuds',
+      'smart-watches',
+      'creator-gear',
+      'phone-cases',
+    ]) {
+      container.read(appRouterProvider).go('/offers/$slug');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        find.byKey(const ValueKey<String>('offer-coming-soon')),
+        findsOneWidget,
+        reason: 'coming soon on /offers/$slug',
+      );
+      expect(find.text('قريبًا'), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('product video cover plays inline in same box', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    container.read(appRouterProvider).go('/products/kisonli-c100');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    final cover = find.byKey(const ValueKey<String>('video-review-cover'));
+    await tester.scrollUntilVisible(
+      cover,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('فيديو شرح المنتج'), findsOneWidget);
+    expect(cover, findsOneWidget);
+    await tester.tap(cover);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.byKey(const ValueKey<String>('video-review-player')),
+      findsOneWidget,
+    );
+    expect(
+      container.read(appRouterProvider).state.uri.path,
+      '/products/kisonli-c100',
+    );
   });
 }

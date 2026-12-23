@@ -31,16 +31,7 @@ class CategoriesScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        AppHeader(
-          title: strings.allCategories,
-          actions: [
-            IconButton(
-              tooltip: strings.search,
-              onPressed: () => context.push('/search'),
-              icon: const Icon(Icons.search),
-            ),
-          ],
-        ),
+        AppHeader(title: strings.allCategories),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium),
           child: Align(

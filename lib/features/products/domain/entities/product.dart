@@ -16,6 +16,7 @@ class Product {
     this.galleryUrls = const [],
     this.specifications = const [],
     this.videoReviewUrl,
+    this.videoCoverMobileUrl,
     this.featured = false,
     this.isBestSeller = false,
     this.isNew = false,
@@ -35,9 +36,31 @@ class Product {
   final List<String> galleryUrls;
   final List<ProductSpecification> specifications;
   final String? videoReviewUrl;
+  final String? videoCoverMobileUrl;
   final bool featured;
   final bool isBestSeller;
   final bool isNew;
+
+  Product copyWith({int? price, bool? inStock}) => Product(
+    id: id,
+    categoryId: categoryId,
+    nameAr: nameAr,
+    nameEn: nameEn,
+    brandAr: brandAr,
+    brandEn: brandEn,
+    descriptionAr: descriptionAr,
+    descriptionEn: descriptionEn,
+    price: price ?? this.price,
+    inStock: inStock ?? this.inStock,
+    imageUrl: imageUrl,
+    galleryUrls: galleryUrls,
+    specifications: specifications,
+    videoReviewUrl: videoReviewUrl,
+    videoCoverMobileUrl: videoCoverMobileUrl,
+    featured: featured,
+    isBestSeller: isBestSeller,
+    isNew: isNew,
+  );
 
   String nameFor(Locale locale) =>
       locale.languageCode == 'ar' ? nameAr : nameEn;

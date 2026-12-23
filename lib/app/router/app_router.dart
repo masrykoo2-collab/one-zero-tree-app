@@ -11,12 +11,15 @@ import '../../features/checkout/domain/entities/order_receipt.dart';
 import '../../features/checkout/presentation/pages/checkout_screen.dart';
 import '../../features/checkout/presentation/pages/order_success_screen.dart';
 import '../../features/home/presentation/pages/home_screen.dart';
+import '../../features/info/presentation/pages/info_page_screen.dart';
+import '../../features/offers/presentation/pages/offer_page_screen.dart';
 import '../../features/home/presentation/pages/splash_screen.dart';
 import '../../features/onboarding/application/onboarding_providers.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
 import '../../features/orders/presentation/pages/order_tracking_screen.dart';
 import '../../features/products/presentation/pages/product_details_screen.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
+import '../../shared/widgets/browse_scaffold.dart';
 import '../app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -79,8 +82,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/categories/:categoryId/products',
         pageBuilder: (context, state) => _animatedPage(
           state,
-          CategoryProductsScreen(
-            categoryId: state.pathParameters['categoryId']!,
+          BrowseScaffold(
+            selectedIndex: 1,
+            child: CategoryProductsScreen(
+              categoryId: state.pathParameters['categoryId']!,
+            ),
           ),
         ),
       ),
@@ -88,18 +94,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/products/:productId',
         pageBuilder: (context, state) => _animatedPage(
           state,
-          ProductDetailsScreen(productId: state.pathParameters['productId']!),
+          BrowseScaffold(
+            showBottomBar: false,
+            child: ProductDetailsScreen(
+              productId: state.pathParameters['productId']!,
+            ),
+          ),
         ),
       ),
       GoRoute(
         path: '/search',
         pageBuilder: (context, state) =>
-            _animatedPage(state, const SearchScreen()),
+            _animatedPage(state, const BrowseScaffold(child: SearchScreen())),
       ),
       GoRoute(
         path: '/checkout',
-        pageBuilder: (context, state) =>
-            _animatedPage(state, const CheckoutScreen()),
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          const BrowseScaffold(showBottomBar: false, child: CheckoutScreen()),
+        ),
+      ),
+      GoRoute(
+        path: '/order-success',
+        redirect: (context, state) =>
+            state.extra is OrderReceiptData ? null : '/account',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          BrowseScaffold(
+            showBottomBar: false,
+            child: OrderSuccessScreen(
+              receipt: state.extra! as OrderReceiptData,
+            ),
+          ),
+        ),
       ),
       GoRoute(
         path: '/order-success',
@@ -112,13 +139,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/tracking',
-        pageBuilder: (context, state) =>
-            _animatedPage(state, const OrderTrackingScreen()),
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          const BrowseScaffold(
+            showBottomBar: false,
+            child: OrderTrackingScreen(),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/info/:slug',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          BrowseScaffold(
+            showBottomBar: false,
+            child: InfoPageScreen(slug: state.pathParameters['slug']!),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/offers/:slug',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          BrowseScaffold(
+            child: OfferPageScreen(slug: state.pathParameters['slug']!),
+          ),
+        ),
       ),
       GoRoute(
         path: '/favorites',
-        pageBuilder: (context, state) =>
-            _animatedPage(state, const FavoritesScreen()),
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          const BrowseScaffold(child: FavoritesScreen()),
+        ),
       ),
     ],
   );

@@ -1,8 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/whatsapp_service.dart';
@@ -209,10 +208,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         const SizedBox(height: AppSpacing.small),
                         _SpecificationsCard(product: product),
                       ],
-                      if (_validYoutubeUrl(product.videoReviewUrl)) ...[
-                        const SizedBox(height: AppSpacing.large),
-                        _VideoReviewButton(url: product.videoReviewUrl!),
-                      ],
+                      const SizedBox(height: AppSpacing.large),
+                      _VideoReviewBanner(product: product),
                       if (similarProducts.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
                         Text(
@@ -291,15 +288,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         ),
       ),
     );
-  }
-
-  bool _validYoutubeUrl(String? value) {
-    final uri = Uri.tryParse(value ?? '');
-    return uri != null &&
-        uri.scheme == 'https' &&
-        (uri.host == 'youtube.com' ||
-            uri.host.endsWith('.youtube.com') ||
-            uri.host == 'youtu.be');
   }
 }
 
@@ -518,39 +506,218 @@ class _SpecificationsCard extends StatelessWidget {
   }
 }
 
-class _VideoReviewButton extends StatelessWidget {
-  const _VideoReviewButton({required this.url});
+/// Same as the website YouTubeReviewBanner: mobile cover image shown in
+/// an aspect-video box, tap plays the video inline in the same box —
+/// never an external page. Products without their own video fall back to
+/// the channel Short, exactly like the website.
+class _VideoReviewBanner extends StatefulWidget {
+  const _VideoReviewBanner({required this.product});
 
-  final String url;
+  final Product product;
+
+  @override
+  State<_VideoReviewBanner> createState() => _VideoReviewBannerState();
+}
+
+class _VideoReviewBannerState extends State<_VideoReviewBanner> {
+  static const _defaultChannelVideoId = 'r0rasI_V_IU';
+  bool _playing = false;
+  int _coverIndex = 0;
+  WebViewController? _controller;
+
+  String? get _ownVideoId {
+    final uri = Uri.tryParse(widget.product.videoReviewUrl ?? '');
+    if (uri == null || uri.scheme != 'https') return null;
+    String? id;
+    if (uri.host == 'youtu.be') {
+      id = uri.pathSegments.firstOrNull;
+    } else if (const {
+      'youtube.com',
+      'www.youtube.com',
+      'm.youtube.com',
+    }.contains(uri.host)) {
+      id = uri.path == '/watch'
+          ? uri.queryParameters['v']
+          : RegExp(r'^/(?:embed|shorts|live)/([^/]+)')
+                .firstMatch(uri.path)
+                ?.group(1);
+    }
+    return id != null && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id)
+        ? id
+        : null;
+  }
+
+  List<String> get _coverSources => [
+    if (widget.product.videoCoverMobileUrl?.isNotEmpty ?? false)
+      widget.product.videoCoverMobileUrl!,
+    if (_ownVideoId != null)
+      'https://i.ytimg.com/vi/$_ownVideoId/maxresdefault.jpg',
+    if (_ownVideoId != null)
+      'https://i.ytimg.com/vi/$_ownVideoId/hqdefault.jpg',
+    if (widget.product.imageUrl?.isNotEmpty ?? false) widget.product.imageUrl!,
+  ];
+
+  void _play(String videoId) {
+    // Inline embed in the same box; never an external page. Platforms
+    // without a WebView implementation keep the same box as a placeholder.
+    WebViewController? controller;
+    try {
+      controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setBackgroundColor(Colors.black)
+        ..loadRequest(
+          Uri.parse(
+            'https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&rel=0&playsinline=1',
+          ),
+        );
+    } catch (_) {
+      controller = null;
+    }
+    setState(() {
+      _controller = controller;
+      _playing = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    return OutlinedButton.icon(
-      onPressed: () async {
-        try {
-          final launched = await launchUrl(
-            Uri.parse(url),
-            mode: LaunchMode.externalApplication,
-          );
-          if (!launched && context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(strings.errorTitle)));
-          }
-        } on PlatformException {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(strings.errorTitle)));
-        }
-      },
-      icon: const Icon(Icons.play_circle_outline),
-      label: Text(strings.videoReview),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadii.buttonBorderRadius,
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final ownId = _ownVideoId;
+    final videoId = ownId ?? _defaultChannelVideoId;
+    final covers = _coverSources;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          isAr ? 'فيديو شرح المنتج' : 'Product explanation video',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
-      ),
+        const SizedBox(height: AppSpacing.xSmall),
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              key: const ValueKey<String>('video-review-box'),
+              color: const Color(0xFF181818),
+              child: _playing
+                  ? (_controller != null
+                        ? WebViewWidget(
+                            key: const ValueKey<String>('video-review-player'),
+                            controller: _controller!,
+                          )
+                        : const Center(
+                            key: ValueKey<String>('video-review-player'),
+                            child: Icon(
+                              Icons.play_circle_fill,
+                              color: Colors.white,
+                              size: 48,
+                            ),
+                          ))
+                  : InkWell(
+                      key: const ValueKey<String>('video-review-cover'),
+                      onTap: () => _play(videoId),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (covers.isNotEmpty)
+                            Image.network(
+                              covers[_coverIndex.clamp(0, covers.length - 1)],
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                if (_coverIndex < covers.length - 1) {
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
+                                    if (mounted) {
+                                      setState(() => _coverIndex++);
+                                    }
+                                  });
+                                }
+                                return const ColoredBox(
+                                  color: Color(0xFF181818),
+                                );
+                              },
+                            ),
+                          const ColoredBox(color: Color(0x26000000)),
+                          PositionedDirectional(
+                            start: 12,
+                            top: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.play_circle_fill,
+                                    size: 16,
+                                    color: Color(0xFFFF0033),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'YouTube',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.75,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow,
+                                    size: 26,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                if (ownId == null) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    isAr
+                                        ? 'شاهد على قناة One Zero Three'
+                                        : 'Watch on the One Zero Three channel',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

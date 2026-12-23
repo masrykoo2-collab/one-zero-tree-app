@@ -56,6 +56,8 @@ void main() {
     '10-tracking': '/tracking',
     '11-account': '/account',
     '12-favorites': '/favorites',
+    '14-offer-soon': '/offers/earbuds',
+    '15-info-returns': '/info/returns',
   };
 
   for (final entry in pages.entries) {

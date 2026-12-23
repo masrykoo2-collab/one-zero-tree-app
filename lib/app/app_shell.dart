@@ -8,6 +8,7 @@ import '../core/services/whatsapp_service.dart';
 import '../features/cart/application/cart_provider.dart';
 import '../features/categories/presentation/widgets/category_picker_sheet.dart';
 import '../shared/widgets/app_bottom_navigation.dart';
+import '../shared/widgets/store_top_bar.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -32,31 +33,45 @@ class _AppShellState extends ConsumerState<AppShell> {
             _ => 4,
           };
 
+    // Top store bar on every shell page (incl. account); bottom Dock
+    // hidden on the account branch (index 3).
+    final showBottomBar = widget.navigationShell.currentIndex != 3;
     return Scaffold(
-      body: SafeArea(child: widget.navigationShell),
-      bottomNavigationBar: AppBottomNavigation(
-        selectedIndex: activeIndex,
-        cartCount: ref.watch(cartCountProvider),
-        onSelected: (index) {
-          if (index == 2) {
-            _openWhatsApp(context);
-            return;
-          }
-          if (index == 1) {
-            _openCategoryPicker(context);
-            return;
-          }
-          final branchIndex = switch (index) {
-            0 => 0,
-            3 => 2,
-            _ => 3,
-          };
-          widget.navigationShell.goBranch(
-            branchIndex,
-            initialLocation: branchIndex == widget.navigationShell.currentIndex,
-          );
-        },
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const StoreTopBar(),
+            Expanded(child: widget.navigationShell),
+          ],
+        ),
       ),
+      bottomNavigationBar: !showBottomBar
+          ? null
+          : AppBottomNavigation(
+              selectedIndex: activeIndex,
+              cartCount: ref.watch(cartCountProvider),
+              onSelected: (index) {
+                if (index == 2) {
+                  _openWhatsApp(context);
+                  return;
+                }
+                if (index == 1) {
+                  _openCategoryPicker(context);
+                  return;
+                }
+                final branchIndex = switch (index) {
+                  0 => 0,
+                  3 => 2,
+                  _ => 3,
+                };
+                widget.navigationShell.goBranch(
+                  branchIndex,
+                  initialLocation:
+                      branchIndex == widget.navigationShell.currentIndex,
+                );
+              },
+            ),
     );
   }
 
