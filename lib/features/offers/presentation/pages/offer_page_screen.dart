@@ -9,13 +9,14 @@ import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../features/products/application/catalog_providers.dart';
 import '../../../../features/products/domain/entities/product.dart';
 import '../../../../shared/widgets/product_card.dart';
+import '../../used_iphones.dart';
 
 /// The 4 home promo banners, same slugs as the website /offers pages.
 const promoBannerTitles = <String, (String, String)>{
   'earbuds': ('AirPods', 'AirPods'),
   'smart-watches': ('ساعات ذكية', 'Smart watches'),
   'creator-gear': ('منتجات صناعة المحتوى', 'Creator gear'),
-  'phone-cases': ('iPhone XR', 'iPhone XR'),
+  'phone-cases': ('عروض الآيفونات كسر زيرو', 'Used iPhone offers'),
 };
 
 /// Dedicated page per promo banner. Its products are chosen per banner in
@@ -65,10 +66,12 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final title = promoBannerTitles[widget.slug];
     final byId = {for (final p in ref.watch(productsProvider)) p.id: p};
-    final products = <Product>[
-      for (final slug in _productSlugs)
-        if (byId[slug] != null) byId[slug]!,
-    ];
+    final products = widget.slug == 'phone-cases'
+        ? usedIphoneProducts
+        : <Product>[
+            for (final slug in _productSlugs)
+              if (byId[slug] != null) byId[slug]!,
+          ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.medium,
@@ -85,9 +88,9 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: AppSpacing.large),
-          if (!_loaded)
+          if (!_loaded && widget.slug != 'phone-cases')
             const Center(child: CircularProgressIndicator())
-          else if (products.isEmpty)
+          else if (products.isEmpty && widget.slug != 'phone-cases')
             Padding(
               padding: const EdgeInsets.only(top: 80),
               child: Column(
@@ -116,7 +119,7 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
                 crossAxisCount: 2,
                 mainAxisSpacing: AppSpacing.small,
                 crossAxisSpacing: AppSpacing.small,
-                childAspectRatio: 0.62,
+                childAspectRatio: 0.47,
               ),
               itemBuilder: (context, index) {
                 final product = products[index];

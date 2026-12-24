@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../categories/domain/entities/product_category.dart';
 import '../data/repositories/supabase_catalog_repository.dart';
 import '../domain/entities/product.dart';
+import '../../offers/used_iphones.dart';
 
 /// Real catalog loaded at startup from the website's Supabase project.
 /// Overridden in main() with the loaded data.
@@ -62,6 +63,9 @@ final categoriesProvider = Provider<List<ProductCategory>>(
 
 final productProvider = Provider.family<Product?, String>((ref, id) {
   for (final product in ref.watch(productsProvider)) {
+    if (product.id == id) return product;
+  }
+  for (final product in usedIphoneProducts) {
     if (product.id == id) return product;
   }
   return null;

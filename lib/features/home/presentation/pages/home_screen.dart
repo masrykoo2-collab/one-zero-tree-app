@@ -603,7 +603,7 @@ class _CategoryGrid extends StatelessWidget {
       'lighting-photography',
     ),
     (Icons.phone_iphone_outlined, 'هولدر', 'Holders', 'holders'),
-    (Icons.smartphone_outlined, 'جرابات', 'Cases', 'phone-cases'),
+    (Icons.smartphone_outlined, 'آيفون كسر زيرو', 'Used iPhone', 'phone-cases'),
     (Icons.sports_esports_outlined, 'جيمنج', 'Gaming', 'gaming'),
     (Icons.grid_view_outlined, 'أخرى', 'Other', 'other'),
   ];
