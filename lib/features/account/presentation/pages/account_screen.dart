@@ -1,20 +1,18 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../../app/providers/app_locale_provider.dart';
 import '../../../../core/localization/app_strings.dart';
-import '../../../../core/services/whatsapp_service.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../shared/widgets/app_header.dart';
 import '../../../../shared/widgets/flow_button.dart';
 import '../../../../shared/widgets/responsive_content.dart';
+import '../../application/account_models.dart';
 import '../../application/auth_service.dart';
 import '../../application/favorites_provider.dart';
 import '../../data/egypt_locations.dart';
@@ -57,16 +55,24 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   ),
           ),
           const SizedBox(height: AppSpacing.small),
-          _AccountOption(
-            icon: Icons.receipt_long_outlined,
-            title: strings.myOrders,
-            onTap: () => context.push('/tracking'),
-          ),
-          _AccountOption(
-            icon: Icons.local_shipping_outlined,
-            title: strings.trackOrder,
-            onTap: () => context.push('/tracking'),
-          ),
+          // تحت الحساب: طلباتي والمفضلة بس (تتبع الطلبات وتغيير اللغة
+          // وتواصل واتساب اتشالوا بطلب أحمد 2026-12-24؛ التتبع بيفتح
+          // من الضغط على الطلب نفسه في «طلباتي»).
+          // «طلباتي» للمسجلين بس: اللي مش مسجل ما يشوفهاش أصلًا.
+          if (stream != null)
+            StreamBuilder<AuthState>(
+              stream: stream,
+              builder: (context, snapshot) {
+                final user =
+                    snapshot.data?.session?.user ?? AuthService.currentUser;
+                if (user == null) return const SizedBox.shrink();
+                return _AccountOption(
+                  icon: Icons.receipt_long_outlined,
+                  title: strings.myOrders,
+                  onTap: () => context.push('/tracking'),
+                );
+              },
+            ),
           _AccountOption(
             icon: Icons.favorite_border,
             title: strings.favorites,
@@ -75,68 +81,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 : _CountBadge(count: favoritesCount),
             onTap: () => context.push('/favorites'),
           ),
-          _AccountOption(
-            icon: Icons.language,
-            title: strings.language,
-            trailing: Text(
-              strings.isArabic ? strings.arabic : strings.english,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.secondaryText),
-            ),
-            onTap: () => _chooseLanguage(context, strings),
-          ),
-          _AccountOption(
-            icon: Icons.chat_outlined,
-            title: strings.contactUs,
-            onTap: () => _openWhatsApp(context, strings),
-          ),
         ],
       ),
     );
-  }
-
-  Future<void> _chooseLanguage(BuildContext context, AppStrings strings) async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(strings.arabic),
-              trailing: strings.isArabic ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.pop(context, 'ar'),
-            ),
-            ListTile(
-              title: Text(strings.english),
-              trailing: strings.isArabic ? null : const Icon(Icons.check),
-              onTap: () => Navigator.pop(context, 'en'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (selected == null || !context.mounted) return;
-
-    try {
-      await ref.read(appLocaleProvider.notifier).setLocale(Locale(selected));
-    } on PlatformException {
-      if (context.mounted) _showMessage(context, strings.errorTitle);
-    }
-  }
-
-  Future<void> _openWhatsApp(BuildContext context, AppStrings strings) async {
-    if (!WhatsAppService.isConfigured) {
-      _showMessage(context, strings.whatsappNotConfigured);
-      return;
-    }
-    try {
-      await WhatsAppService.open();
-    } on PlatformException {
-      if (context.mounted) _showMessage(context, strings.errorTitle);
-    } on StateError {
-      if (context.mounted) _showMessage(context, strings.errorTitle);
-    }
   }
 }
 
@@ -974,7 +921,7 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
   }
 }
 
-/// بعد الدخول: الاسم والبيانات والطلبات لو موجودة + زر خروج.
+/// بعد الدخول: الصورة والبيانات والعناوين والطلبات + تعديل/خروج/حذف حساب.
 class _ProfileSection extends StatefulWidget {
   const _ProfileSection({required this.strings, required this.user});
 
@@ -987,43 +934,64 @@ class _ProfileSection extends StatefulWidget {
 
 class _ProfileSectionState extends State<_ProfileSection> {
   bool _busy = false;
-  late final Future<_ProfileData> _data = _load();
+  bool _deleting = false;
+  late Future<_ProfileData> _data = _load();
 
   bool get _ar => widget.strings.isArabic;
   String _t(String ar, String en) => _ar ? ar : en;
 
   Future<_ProfileData> _load() async {
     final meta = widget.user.userMetadata ?? const <String, dynamic>{};
-    var name = ((meta['full_name'] ?? meta['name']) as String?)?.trim() ?? '';
-    var phone = (meta['phone'] as String?)?.trim() ?? '';
-    if (name.isEmpty || phone.isEmpty) {
+    String metaText(String key) => (meta[key] as String?)?.trim() ?? '';
+    var name = metaText('full_name').isNotEmpty
+        ? metaText('full_name')
+        : metaText('name');
+    var phone = metaText('phone');
+    var governorate = metaText('governorate');
+    var area = metaText('area');
+    var avatarUrl = metaText('avatar_url').isNotEmpty
+        ? metaText('avatar_url')
+        : metaText('picture');
+    if (name.isEmpty || phone.isEmpty || avatarUrl.isEmpty) {
       final profile = await AuthService.fetchProfile(widget.user.id);
       if (name.isEmpty) {
         name = (profile?['full_name'] as String?)?.trim() ?? '';
       }
       if (phone.isEmpty) phone = (profile?['phone'] as String?)?.trim() ?? '';
+      if (governorate.isEmpty) {
+        governorate = (profile?['governorate'] as String?)?.trim() ?? '';
+      }
+      if (area.isEmpty) area = (profile?['area'] as String?)?.trim() ?? '';
+      if (avatarUrl.isEmpty) {
+        avatarUrl = (profile?['avatar_url'] as String?)?.trim() ?? '';
+      }
     }
-    final orders = phone.isEmpty
-        ? const <Map<String, dynamic>>[]
-        : await AuthService.fetchOrdersByPhone(phone);
-    return _ProfileData(name: name, phone: phone, orders: orders);
+    final orders = await AuthService.fetchMyOrders();
+    final addresses = await AuthService.fetchAddresses();
+    return _ProfileData(
+      name: name,
+      phone: phone,
+      governorate: governorate,
+      area: area,
+      avatarUrl: avatarUrl,
+      orders: orders,
+      addresses: addresses,
+    );
   }
+
+  void _reload() => setState(() => _data = _load());
 
   @override
   Widget build(BuildContext context) {
-    final meta = widget.user.userMetadata ?? const <String, dynamic>{};
-    final avatarUrl =
-        (meta['avatar_url'] as String?) ?? (meta['picture'] as String?);
-    final governorate = (meta['governorate'] as String?)?.trim() ?? '';
-    final area = (meta['area'] as String?)?.trim() ?? '';
-
     return FutureBuilder<_ProfileData>(
       future: _data,
       builder: (context, snapshot) {
         final data = snapshot.data;
+        final loading = snapshot.connectionState == ConnectionState.waiting;
         final displayName = (data?.name.isNotEmpty ?? false)
             ? data!.name
             : (widget.user.email ?? widget.strings.account);
+        final avatarUrl = data?.avatarUrl ?? '';
         return Container(
           padding: const EdgeInsets.all(AppSpacing.large),
           decoration: _cardDecoration(),
@@ -1032,14 +1000,15 @@ class _ProfileSectionState extends State<_ProfileSection> {
             children: [
               Row(
                 children: [
+                  // الصورة الشخصية للعرض فقط (تتغير من الموقع).
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: AppColors.primary.withValues(alpha: 0.08),
                     foregroundColor: AppColors.primary,
-                    backgroundImage: avatarUrl == null || avatarUrl.isEmpty
+                    backgroundImage: avatarUrl.isEmpty
                         ? null
                         : NetworkImage(avatarUrl),
-                    child: avatarUrl == null || avatarUrl.isEmpty
+                    child: avatarUrl.isEmpty
                         ? const Icon(Icons.person_outline, size: 28)
                         : null,
                   ),
@@ -1064,6 +1033,14 @@ class _ProfileSectionState extends State<_ProfileSection> {
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: _t('تعديل بياناتي', 'Edit my details'),
+                    onPressed: data == null ? null : () => _editProfile(data),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primary,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.medium),
@@ -1073,35 +1050,64 @@ class _ProfileSectionState extends State<_ProfileSection> {
                   label: _t('رقم الموبايل', 'Mobile'),
                   value: data.phone,
                 ),
-              if (governorate.isNotEmpty)
+              if (data != null && data.governorate.isNotEmpty)
                 _InfoRow(
                   icon: Icons.location_city_outlined,
                   label: _t('المحافظة', 'Governorate'),
-                  value: governorate,
+                  value: data.governorate,
                 ),
-              if (area.isNotEmpty)
+              if (data != null && data.area.isNotEmpty)
                 _InfoRow(
                   icon: Icons.place_outlined,
                   label: _t('المنطقة', 'Area'),
-                  value: area,
+                  value: data.area,
                 ),
               const SizedBox(height: AppSpacing.small),
+              // العناوين المحفوظة: الافتراضي ظاهر مقفول، والفورم ما
+              // بيفتحش إلا بزرار «إضافة عنوان تاني».
+              Text(
+                _t('عناويني', 'My addresses'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.xSmall),
+              if (loading)
+                const _InlineLoading()
+              else if (data == null || data.addresses.isEmpty)
+                Text(
+                  _t('لسه مفيش عنوان محفوظ.', 'No saved address yet.'),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.secondaryText),
+                )
+              else
+                for (final address in data.addresses)
+                  _AddressCard(
+                    address: address,
+                    strings: widget.strings,
+                    onSetDefault: address.isDefault
+                        ? null
+                        : () => _setDefaultAddress(address),
+                    onDelete: () => _deleteAddress(address),
+                  ),
+              const SizedBox(height: AppSpacing.xSmall),
+              OutlinedButton.icon(
+                onPressed: data == null
+                    ? null
+                    : () => _addAddress(data, isFirst: data.addresses.isEmpty),
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: Text(
+                  (data?.addresses.isEmpty ?? true)
+                      ? _t('إضافة عنوان', 'Add address')
+                      : _t('إضافة عنوان تاني', 'Add another address'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.medium),
               Text(
                 _t('طلباتي', 'My orders'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: AppSpacing.xSmall),
-              if (snapshot.connectionState == ConnectionState.waiting)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.small),
-                  child: Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                )
+              if (loading)
+                const _InlineLoading()
               else if (data == null || data.orders.isEmpty)
                 Text(
                   _t(
@@ -1113,21 +1119,40 @@ class _ProfileSectionState extends State<_ProfileSection> {
                 )
               else
                 for (final order in data.orders)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.receipt_long_outlined,
-                      color: AppColors.primary,
-                    ),
-                    title: Text('${order['reference_id'] ?? ''}'),
-                    subtitle: Text(
-                      '${_orderStatus('${order['status'] ?? ''}')}'
-                      '${order['created_at'] == null ? '' : ' • ${'${order['created_at']}'.substring(0, 10)}'}',
-                    ),
-                    trailing: Text(
-                      '${order['total_egp'] ?? ''} ${_t('ج.م', 'EGP')}',
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: Text('${order['reference_id'] ?? ''}'),
+                      subtitle: Text(
+                        '${_orderStatus('${order['status'] ?? ''}')}'
+                        '${order['created_at'] == null ? '' : ' • ${'${order['created_at']}'.substring(0, 10)}'}',
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${order['total_egp'] ?? ''} ${_t('ج.م', 'EGP')}',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Icon(
+                            Directionality.of(context) == TextDirection.rtl
+                                ? Icons.chevron_left
+                                : Icons.chevron_right,
+                            color: AppColors.secondaryText,
+                          ),
+                        ],
+                      ),
+                      // الضغط على الطلب يفتح تتبعه المباشر.
+                      onTap: () => context.push(
+                        '/tracking',
+                        extra: '${order['reference_id'] ?? ''}',
+                      ),
                     ),
                   ),
               const SizedBox(height: AppSpacing.medium),
@@ -1142,6 +1167,21 @@ class _ProfileSectionState extends State<_ProfileSection> {
                     : const Icon(Icons.logout),
                 label: Text(_t('تسجيل الخروج', 'Sign out')),
               ),
+              const SizedBox(height: AppSpacing.xSmall),
+              TextButton.icon(
+                onPressed: _deleting ? null : _confirmDeleteAccount,
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFDC2626),
+                ),
+                icon: _deleting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.delete_outline),
+                label: Text(_t('حذف حسابي', 'Delete my account')),
+              ),
             ],
           ),
         );
@@ -1152,16 +1192,668 @@ class _ProfileSectionState extends State<_ProfileSection> {
   String _orderStatus(String status) => switch (status) {
     'pending' => _t('قيد التأكيد', 'Pending'),
     'confirmed' => _t('تم التأكيد', 'Confirmed'),
+    'preparing' => _t('قيد التجهيز', 'Preparing'),
     'shipped' => _t('تم الشحن', 'Shipped'),
     'delivered' => _t('تم التوصيل', 'Delivered'),
+    'return_requested' => _t('تم طلب المرتجع', 'Return requested'),
+    'returned' => _t('تم المرتجع', 'Returned'),
     'cancelled' => _t('ملغي', 'Cancelled'),
     _ => status,
   };
+
+  Future<void> _editProfile(_ProfileData data) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) =>
+          _EditProfileSheet(strings: widget.strings, data: data),
+    );
+    if (saved == true && mounted) {
+      _reload();
+      _showMessage(context, _t('تم حفظ بياناتك', 'Your details were saved'));
+    }
+  }
+
+  Future<void> _addAddress(_ProfileData data, {required bool isFirst}) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _AddressFormSheet(
+        strings: widget.strings,
+        initialName: data.name,
+        initialPhone: data.phone,
+        initialGovernorate: data.governorate,
+        initialArea: data.area,
+        defaultIsDefault: isFirst,
+      ),
+    );
+    if (saved == true && mounted) {
+      _reload();
+      _showMessage(context, _t('تم حفظ العنوان', 'Address saved'));
+    }
+  }
+
+  Future<void> _setDefaultAddress(CustomerAddress address) async {
+    try {
+      await AuthService.setDefaultAddress(address.id);
+      if (mounted) _reload();
+    } on AuthFailure catch (e) {
+      if (mounted) _showMessage(context, e.message(_ar));
+    }
+  }
+
+  Future<void> _deleteAddress(CustomerAddress address) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('حذف العنوان؟', 'Delete address?')),
+        content: Text(address.displayLine),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t('إلغاء', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFDC2626),
+            ),
+            child: Text(_t('حذف', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await AuthService.deleteAddress(address.id);
+      if (mounted) _reload();
+    } on AuthFailure catch (e) {
+      if (mounted) _showMessage(context, e.message(_ar));
+    }
+  }
 
   Future<void> _signOut() async {
     setState(() => _busy = true);
     try {
       await AuthService.signOut();
+    } on AuthFailure catch (e) {
+      if (mounted) _showMessage(context, e.message(_ar));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('حذف حسابك نهائيًا؟', 'Delete your account forever?')),
+        content: Text(
+          _t(
+            'هيتم حذف حسابك وبياناتك وعناوينك المحفوظة نهائيًا ومش هتقدر ترجعهم. طلباتك السابقة هتفضل مسجلة عند المتجر من غير ربط بحسابك.',
+            'Your account, details and saved addresses will be permanently deleted and cannot be recovered. Past orders stay on store record, unlinked from your account.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t('إلغاء', 'Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFDC2626),
+            ),
+            child: Text(_t('حذف حسابي', 'Delete my account')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await AuthService.deleteAccount();
+      if (mounted) {
+        _showMessage(context, _t('تم حذف حسابك', 'Your account was deleted'));
+      }
+    } on AuthFailure catch (e) {
+      if (mounted) _showMessage(context, e.message(_ar));
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+}
+
+class _InlineLoading extends StatelessWidget {
+  const _InlineLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.small),
+      child: Center(
+        child: SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+  }
+}
+
+/// كارت عنوان محفوظ (مقفول): الاسم والتليفون وسطر العنوان، ووسم
+/// «الافتراضي» لو هو الافتراضي — من غير خانات مفتوحة.
+class _AddressCard extends StatelessWidget {
+  const _AddressCard({
+    required this.address,
+    required this.strings,
+    required this.onSetDefault,
+    required this.onDelete,
+  });
+
+  final CustomerAddress address;
+  final AppStrings strings;
+  final VoidCallback? onSetDefault;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = strings.isArabic;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.xSmall),
+      padding: const EdgeInsets.all(AppSpacing.small),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.04),
+        borderRadius: AppRadii.cardBorderRadius,
+        border: Border.all(
+          color: address.isDefault
+              ? AppColors.primary.withValues(alpha: 0.45)
+              : AppColors.cardBorder,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.location_on_outlined,
+            color: AppColors.primary,
+            size: 22,
+          ),
+          const SizedBox(width: AppSpacing.xSmall),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppSpacing.xSmall,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      address.label.isNotEmpty
+                          ? address.label
+                          : address.fullName,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    if (address.isDefault)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: AppRadii.pillBorderRadius,
+                        ),
+                        child: Text(
+                          ar ? 'الافتراضي' : 'Default',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (address.displayLine.isNotEmpty)
+                  Text(
+                    address.displayLine,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText),
+                  ),
+                Text(
+                  '${address.fullName} • ${address.phone}',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.secondaryText),
+                ),
+                if (onSetDefault != null)
+                  TextButton(
+                    onPressed: onSetDefault,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(ar ? 'اجعله الافتراضي' : 'Make default'),
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: ar ? 'حذف العنوان' : 'Delete address',
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline, size: 20),
+            color: AppColors.secondaryText,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// فورم عنوان جديد — بيفتح بس عند الضغط على «إضافة عنوان تاني».
+class _AddressFormSheet extends StatefulWidget {
+  const _AddressFormSheet({
+    required this.strings,
+    required this.initialName,
+    required this.initialPhone,
+    required this.initialGovernorate,
+    required this.initialArea,
+    required this.defaultIsDefault,
+  });
+
+  final AppStrings strings;
+  final String initialName;
+  final String initialPhone;
+  final String initialGovernorate;
+  final String initialArea;
+  final bool defaultIsDefault;
+
+  @override
+  State<_AddressFormSheet> createState() => _AddressFormSheetState();
+}
+
+class _AddressFormSheetState extends State<_AddressFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(text: widget.initialName);
+  late final _phoneController = TextEditingController(
+    text: widget.initialPhone,
+  );
+  final _streetController = TextEditingController();
+  final _landmarkController = TextEditingController();
+  String? _governorate;
+  String? _city;
+  late bool _isDefault = widget.defaultIsDefault;
+  bool _busy = false;
+
+  bool get _ar => widget.strings.isArabic;
+  String _t(String ar, String en) => _ar ? ar : en;
+
+  @override
+  void initState() {
+    super.initState();
+    if (EgyptLocations.names.contains(widget.initialGovernorate)) {
+      _governorate = widget.initialGovernorate;
+      if (EgyptLocations.areasOf(_governorate).contains(widget.initialArea)) {
+        _city = widget.initialArea;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _streetController.dispose();
+    _landmarkController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: AppSpacing.large,
+          right: AppSpacing.large,
+          top: AppSpacing.large,
+          bottom: AppSpacing.large + MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _t('إضافة عنوان', 'Add address'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                TextFormField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _t('الاسم بالكامل', 'Full name'),
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (value) => (value?.trim().length ?? 0) < 3
+                      ? _t('اكتب الاسم كامل', 'Enter the full name')
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _t('رقم الموبايل', 'Mobile number'),
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                  ),
+                  validator: (value) =>
+                      normalizeEgyptianPhone(value ?? '') == null
+                      ? _t(
+                          'اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ01)',
+                          'Enter a valid Egyptian mobile (11 digits starting with 01)',
+                        )
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('gov-$_governorate'),
+                        initialValue: _governorate,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: _t('المحافظة', 'Governorate'),
+                        ),
+                        items: [
+                          for (final name in EgyptLocations.names)
+                            DropdownMenuItem(value: name, child: Text(name)),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() {
+                                _governorate = value;
+                                _city = null;
+                              }),
+                        validator: (value) => value == null
+                            ? _t('اختار المحافظة', 'Choose governorate')
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.small),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('city-$_governorate-$_city'),
+                        initialValue: _city,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: _t('المدينة / المنطقة', 'City / area'),
+                        ),
+                        items: [
+                          for (final area in EgyptLocations.areasOf(
+                            _governorate,
+                          ))
+                            DropdownMenuItem(value: area, child: Text(area)),
+                        ],
+                        onChanged: _busy || _governorate == null
+                            ? null
+                            : (value) => setState(() => _city = value),
+                        validator: (value) => value == null
+                            ? _t('اختار المدينة', 'Choose city')
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.small),
+                TextFormField(
+                  controller: _streetController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _t(
+                      'العنوان بالتفصيل (شارع، عمارة، شقة)',
+                      'Address details (street, building, flat)',
+                    ),
+                    prefixIcon: const Icon(Icons.home_outlined),
+                  ),
+                  validator: (value) => (value?.trim().length ?? 0) < 5
+                      ? _t('اكتب العنوان بالتفصيل', 'Enter address details')
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+                TextFormField(
+                  controller: _landmarkController,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: _t(
+                      'علامة مميزة (اختياري)',
+                      'Landmark (optional)',
+                    ),
+                    prefixIcon: const Icon(Icons.place_outlined),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_t('العنوان الافتراضي', 'Default address')),
+                  value: _isDefault,
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _isDefault = value),
+                ),
+                const SizedBox(height: AppSpacing.small),
+                FlowButton(
+                  label: _t('حفظ العنوان', 'Save address'),
+                  isLoading: _busy,
+                  onPressed: _busy ? null : _submit,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    try {
+      await AuthService.addAddress(
+        CustomerAddress(
+          id: '',
+          fullName: _nameController.text.trim(),
+          phone: normalizeEgyptianPhone(_phoneController.text)!,
+          governorate: _governorate!,
+          city: _city!,
+          addressLine1: _streetController.text.trim(),
+          landmark: _landmarkController.text.trim(),
+          isDefault: _isDefault,
+        ),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on AuthFailure catch (e) {
+      if (mounted) _showMessage(context, e.message(_ar));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}
+
+/// تعديل بيانات العميل (الاسم/الموبايل/المحافظة/المنطقة).
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({required this.strings, required this.data});
+
+  final AppStrings strings;
+  final _ProfileData data;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(text: widget.data.name);
+  late final _phoneController = TextEditingController(text: widget.data.phone);
+  String? _governorate;
+  String? _area;
+  bool _busy = false;
+
+  bool get _ar => widget.strings.isArabic;
+  String _t(String ar, String en) => _ar ? ar : en;
+
+  @override
+  void initState() {
+    super.initState();
+    if (EgyptLocations.names.contains(widget.data.governorate)) {
+      _governorate = widget.data.governorate;
+      if (EgyptLocations.areasOf(_governorate).contains(widget.data.area)) {
+        _area = widget.data.area;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: AppSpacing.large,
+          right: AppSpacing.large,
+          top: AppSpacing.large,
+          bottom: AppSpacing.large + MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _t('تعديل بياناتي', 'Edit my details'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                TextFormField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _t('الاسم بالكامل', 'Full name'),
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (value) => (value?.trim().length ?? 0) < 3
+                      ? _t('اكتب اسمك كامل', 'Enter your full name')
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _t('رقم الموبايل', 'Mobile number'),
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                  ),
+                  validator: (value) =>
+                      normalizeEgyptianPhone(value ?? '') == null
+                      ? _t(
+                          'اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ01)',
+                          'Enter a valid Egyptian mobile (11 digits starting with 01)',
+                        )
+                      : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('edit-gov-$_governorate'),
+                        initialValue: _governorate,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: _t('المحافظة', 'Governorate'),
+                        ),
+                        items: [
+                          for (final name in EgyptLocations.names)
+                            DropdownMenuItem(value: name, child: Text(name)),
+                        ],
+                        onChanged: _busy
+                            ? null
+                            : (value) => setState(() {
+                                _governorate = value;
+                                _area = null;
+                              }),
+                        validator: (value) => value == null
+                            ? _t('اختار المحافظة', 'Choose governorate')
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.small),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('edit-area-$_governorate-$_area'),
+                        initialValue: _area,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: _t('المنطقة', 'Area'),
+                        ),
+                        items: [
+                          for (final area in EgyptLocations.areasOf(
+                            _governorate,
+                          ))
+                            DropdownMenuItem(value: area, child: Text(area)),
+                        ],
+                        onChanged: _busy || _governorate == null
+                            ? null
+                            : (value) => setState(() => _area = value),
+                        validator: (value) => value == null
+                            ? _t('اختار المنطقة', 'Choose area')
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                FlowButton(
+                  label: _t('حفظ', 'Save'),
+                  isLoading: _busy,
+                  onPressed: _busy ? null : _submit,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    try {
+      await AuthService.updateProfileData(
+        fullName: _nameController.text,
+        phone: normalizeEgyptianPhone(_phoneController.text)!,
+        governorate: _governorate!,
+        area: _area!,
+      );
+      if (mounted) Navigator.pop(context, true);
     } on AuthFailure catch (e) {
       if (mounted) _showMessage(context, e.message(_ar));
     } finally {
@@ -1174,12 +1866,20 @@ class _ProfileData {
   const _ProfileData({
     required this.name,
     required this.phone,
+    required this.governorate,
+    required this.area,
+    required this.avatarUrl,
     required this.orders,
+    required this.addresses,
   });
 
   final String name;
   final String phone;
+  final String governorate;
+  final String area;
+  final String avatarUrl;
   final List<Map<String, dynamic>> orders;
+  final List<CustomerAddress> addresses;
 }
 
 class _InfoRow extends StatelessWidget {

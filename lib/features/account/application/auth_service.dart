@@ -1,6 +1,9 @@
+
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import 'account_models.dart';
 
 /// خطأ حسابات برسالة جاهزة للعرض على العميل (عربي/إنجليزي).
 class AuthFailure implements Exception {
@@ -279,36 +282,293 @@ abstract final class AuthService {
     }
   }
 
-  /// بيانات العميل من profiles لو موجودة (الاسم/الرقم)، best-effort.
+  /// بيانات العميل من profiles لو موجودة، best-effort.
+  /// avatar_url عمود migration 0012؛ لو لسه مش موجود بنرجع للأعمدة
+  /// الأساسية من غير ما الشاشة تتكسر.
   static Future<Map<String, dynamic>?> fetchProfile(String userId) async {
+    final client = _client;
+    if (client == null) return null;
     try {
-      return await _client
-          ?.from('profiles')
-          .select('full_name, phone')
+      return await client
+          .from('profiles')
+          .select('full_name, phone, governorate, area, avatar_url')
           .eq('id', userId)
+          .maybeSingle();
+    } catch (_) {
+      try {
+        return await client
+            .from('profiles')
+            .select('full_name, phone, governorate, area')
+            .eq('id', userId)
+            .maybeSingle();
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  /// طلبات العميل المسجل مربوطة بحسابه (customer_id = auth.uid()،
+  /// وRLS «Customers can view own orders» بتفرض ده أصلًا)، best-effort:
+  /// أي رفض بيرجع قائمة فاضية من غير ما الشاشة تتكسر.
+  static Future<List<Map<String, dynamic>>> fetchMyOrders() async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return const [];
+    try {
+      final rows = await client
+          .from('orders')
+          .select(
+            'id, reference_id, status, subtotal_egp, shipping_egp, '
+            'total_egp, customer_full_name, customer_phone, '
+            'address_line1, city, created_at',
+          )
+          .eq('customer_id', user.id)
+          .order('created_at', ascending: false)
+          .limit(20);
+      return List<Map<String, dynamic>>.from(rows as List);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// طلب واحد برقمه المرجعي للتتبع المباشر. RLS بتخلي العميل يشوف
+  /// طلباته هو بس؛ طلب ضيف أو طلب مش بتاعه بيرجع null.
+  static Future<Map<String, dynamic>?> fetchOrderByReference(
+    String reference,
+  ) async {
+    final client = _client;
+    if (client == null || reference.trim().isEmpty) return null;
+    try {
+      return await client
+          .from('orders')
+          .select(
+            'id, reference_id, status, subtotal_egp, shipping_egp, '
+            'total_egp, customer_full_name, customer_phone, '
+            'address_line1, city, created_at, confirmed_at, shipped_at, '
+            'delivered_at, cancelled_at',
+          )
+          .eq('reference_id', reference.trim())
           .maybeSingle();
     } catch (_) {
       return null;
     }
   }
 
-  /// طلبات العميل برقم موبايله لو موجودة وRLS سامحة، best-effort:
-  /// أي رفض بيرجع قائمة فاضية من غير ما الشاشة تتكسر.
-  static Future<List<Map<String, dynamic>>> fetchOrdersByPhone(
-    String phone,
+  /// منتجات طلب معين (RLS: ظاهرة مع الطلب الأب لصاحبه بس).
+  static Future<List<Map<String, dynamic>>> fetchOrderItems(
+    String orderId,
   ) async {
     final client = _client;
-    if (client == null || phone.isEmpty) return const [];
+    if (client == null || orderId.isEmpty) return const [];
     try {
       final rows = await client
-          .from('orders')
-          .select('reference_id, status, total_egp, created_at')
-          .eq('customer_phone', phone)
-          .order('created_at', ascending: false)
-          .limit(20);
+          .from('order_items')
+          .select('product_name_ar, product_name_en, unit_price_egp, quantity')
+          .eq('order_id', orderId);
       return List<Map<String, dynamic>>.from(rows as List);
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// عناوين العميل المحفوظة، الافتراضي الأول. best-effort.
+  static Future<List<CustomerAddress>> fetchAddresses() async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) return const [];
+    try {
+      final rows = await client
+          .from('customer_addresses')
+          .select(
+            'id, label, full_name, phone, governorate_code, city, '
+            'address_line1, landmark, is_default, created_at',
+          )
+          .eq('customer_id', user.id)
+          .order('is_default', ascending: false)
+          .order('created_at', ascending: true);
+      return [
+        for (final row in rows as List)
+          CustomerAddress.fromRow(Map<String, dynamic>.from(row as Map)),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// إضافة عنوان جديد. لو افتراضي، بنلغي افتراضية الباقي الأول
+  /// (نفس منطق الموقع في actions.ts).
+  static Future<void> addAddress(CustomerAddress address) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) throw _generic;
+    try {
+      if (address.isDefault) {
+        await client
+            .from('customer_addresses')
+            .update({'is_default': false})
+            .eq('customer_id', user.id);
+      }
+      await client
+          .from('customer_addresses')
+          .insert(address.toInsertRow(user.id));
+    } on PostgrestException {
+      throw const AuthFailure(
+        'مش قادرين نحفظ العنوان دلوقتي، حاول تاني بعد شوية.',
+        'Could not save the address right now, try again later.',
+      );
+    } catch (_) {
+      throw _generic;
+    }
+  }
+
+  static Future<void> setDefaultAddress(String addressId) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) throw _generic;
+    try {
+      await client
+          .from('customer_addresses')
+          .update({'is_default': false})
+          .eq('customer_id', user.id);
+      await client
+          .from('customer_addresses')
+          .update({'is_default': true})
+          .eq('id', addressId)
+          .eq('customer_id', user.id);
+    } catch (_) {
+      throw _generic;
+    }
+  }
+
+  static Future<void> deleteAddress(String addressId) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null) throw _generic;
+    try {
+      await client
+          .from('customer_addresses')
+          .delete()
+          .eq('id', addressId)
+          .eq('customer_id', user.id);
+    } catch (_) {
+      throw _generic;
+    }
+  }
+
+  /// تعديل بيانات العميل: user_metadata + profiles (نفس أماكن الحفظ
+  /// وقت إنشاء الحساب). الإيميل مش بيتعدل من هنا.
+  static Future<void> updateProfileData({
+    required String fullName,
+    required String phone,
+    required String governorate,
+    required String area,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) throw _generic;
+    try {
+      await _auth.updateUser(
+        UserAttributes(
+          data: {
+            'full_name': fullName.trim(),
+            'phone': phone,
+            'governorate': governorate,
+            'area': area,
+          },
+        ),
+      );
+    } on AuthException catch (e) {
+      throw _mapAuthException(e);
+    } catch (_) {
+      throw _generic;
+    }
+    await _upsertProfile(
+      user.id,
+      fullName: fullName.trim(),
+      phone: phone,
+      governorate: governorate,
+      area: area,
+      email: user.email ?? '',
+    );
+  }
+
+  /// حذف الحساب نهائيًا عن طريق RPC اسمها delete_my_account
+  /// (migration 0012). لو لسه مش مطبقة على الرئيسي بنعرض خطأ واضح
+  /// إن الحذف مش مفعّل — مش نجاح كاذب. بعد الحذف بنعمل خروج محلي.
+  static Future<void> deleteAccount() async {
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) throw _generic;
+    try {
+      await client.rpc('delete_my_account');
+    } on PostgrestException catch (e) {
+      // PGRST202/42883: الدالة لسه مش موجودة (0012 ما اتطبقتش).
+      if (e.code == 'PGRST202' || e.code == '42883') {
+        throw const AuthFailure(
+          'حذف الحساب لسه مش مفعّل عندنا، حسابك ما اتحذفش. '
+              'تواصل معانا على واتساب وهنحذفهولك.',
+          'Account deletion is not enabled yet, your account was not '
+              'deleted. Contact us on WhatsApp and we will delete it.',
+        );
+      }
+      throw const AuthFailure(
+        'مش قادرين نحذف الحساب دلوقتي، حسابك ما اتحذفش. حاول تاني بعد شوية.',
+        'Could not delete your account right now, it was not deleted. '
+            'Try again later.',
+      );
+    } catch (_) {
+      throw _generic;
+    }
+    try {
+      await _auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      // الحساب اتحذف فعلًا؛ الجلسة المحلية هتنتهي مع أول طلب.
+    }
+  }
+
+  /// طلب مرتجع لطلب اتسلم فعلًا، عن طريق RPC اسمها
+  /// request_order_return (migration 0012): بتغير حالة الطلب في
+  /// قاعدة البيانات لـ return_requested لو الطلب بتاع العميل
+  /// واتسلم ولسه جوه مهلة الـ14 يوم. لو الـmigration لسه مش مطبقة
+  /// أو الطلب مش مؤهل، خطأ واضح — مش نجاح كاذب.
+  static Future<void> requestReturn(String reference) async {
+    final client = _client;
+    if (client == null || client.auth.currentUser == null) throw _generic;
+    try {
+      await client.rpc(
+        'request_order_return',
+        params: {'p_reference': reference},
+      );
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202' || e.code == '42883') {
+        throw const AuthFailure(
+          'طلب المرتجع من التطبيق لسه مش مفعّل عندنا. تواصل معانا على واتساب وهنرتب المرتجع.',
+          'Returns from the app are not enabled yet. Contact us on WhatsApp and we will arrange the return.',
+        );
+      }
+      final msg = e.message.toLowerCase();
+      if (msg.contains('return window expired')) {
+        throw const AuthFailure(
+          'مهلة المرتجع (14 يوم من الاستلام) خلصت للطلب ده.',
+          'The 14-day return window for this order has ended.',
+        );
+      }
+      if (msg.contains('not delivered')) {
+        throw const AuthFailure(
+          'المرتجع متاح بعد ما الطلب يوصلك ويتسجل إنه اتسلم.',
+          'Returns are available after the order is delivered.',
+        );
+      }
+      if (msg.contains('order not found')) {
+        throw const AuthFailure(
+          'مش لاقيين الطلب ده مربوط بحسابك.',
+          'This order is not linked to your account.',
+        );
+      }
+      throw const AuthFailure(
+        'مش قادرين نسجل طلب المرتجع دلوقتي، حاول تاني بعد شوية.',
+        'Could not register the return request right now, try again later.',
+      );
+    } catch (_) {
+      throw _generic;
     }
   }
 

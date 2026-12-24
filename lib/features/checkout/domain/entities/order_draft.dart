@@ -25,9 +25,15 @@ class OrderDraftItem {
     required this.productId,
     required this.quantity,
     required this.unitPrice,
+    this.variantId,
+    this.variantLabel,
   });
 
   final String productId;
   final int quantity;
   final int unitPrice;
+
+  /// المتغير المختار (مقاس/لون) لو المنتج له متغيرات.
+  final String? variantId;
+  final String? variantLabel;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,9 +12,18 @@ Future<void> addProductToCart(
   WidgetRef ref,
   Product product, {
   int quantity = 1,
+  ProductVariant? variant,
 }) async {
+  // منتج له متغيرات (مقاس/لون) والعميل لسه ما اختارش: نفتح صفحة
+  // المنتج يختار منها بدل ما نضيف متغير عشوائي للسلة.
+  if (variant == null && product.hasSelectableVariants) {
+    context.push('/products/${product.id}');
+    return;
+  }
   try {
-    await ref.read(cartProvider.notifier).add(product, quantity: quantity);
+    await ref
+        .read(cartProvider.notifier)
+        .add(product, quantity: quantity, variant: variant);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

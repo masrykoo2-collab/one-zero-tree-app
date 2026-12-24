@@ -31,8 +31,12 @@ class CartController extends Notifier<List<CartLine>> {
     return const [];
   }
 
-  Future<void> add(Product product, {int quantity = 1}) async {
-    if (!product.inStock) {
+  Future<void> add(
+    Product product, {
+    int quantity = 1,
+    ProductVariant? variant,
+  }) async {
+    if (!(variant?.inStock ?? product.inStock)) {
       throw StateError('Cannot add an out-of-stock product.');
     }
     if (quantity < 1 || quantity > 99) {
@@ -40,11 +44,13 @@ class CartController extends Notifier<List<CartLine>> {
     }
 
     final existingIndex = state.indexWhere(
-      (line) => line.product.id == product.id,
+      (line) => line.matches(product.id, variant?.id),
     );
     final updated = [...state];
     if (existingIndex == -1) {
-      updated.add(CartLine(product: product, quantity: quantity));
+      updated.add(
+        CartLine(product: product, quantity: quantity, variant: variant),
+      );
     } else {
       final nextQuantity = updated[existingIndex].quantity + quantity;
       if (nextQuantity > 99) {
@@ -59,7 +65,11 @@ class CartController extends Notifier<List<CartLine>> {
     await _persist();
   }
 
-  Future<void> setQuantity(String productId, int quantity) async {
+  Future<void> setQuantity(
+    String productId,
+    int quantity, {
+    String? variantId,
+  }) async {
     if (quantity < 1 || quantity > 99) {
       throw RangeError.range(quantity, 1, 99, 'quantity');
     }
@@ -67,7 +77,7 @@ class CartController extends Notifier<List<CartLine>> {
     state = List.unmodifiable(
       state
           .map(
-            (line) => line.product.id == productId
+            (line) => line.matches(productId, variantId)
                 ? line.copyWith(quantity: quantity)
                 : line,
           )
@@ -77,9 +87,9 @@ class CartController extends Notifier<List<CartLine>> {
     await _persist();
   }
 
-  Future<void> remove(String productId) async {
+  Future<void> remove(String productId, {String? variantId}) async {
     state = List.unmodifiable(
-      state.where((line) => line.product.id != productId).toList(),
+      state.where((line) => !line.matches(productId, variantId)).toList(),
     );
     _userChangedState = true;
     await _persist();
@@ -97,7 +107,11 @@ class CartController extends Notifier<List<CartLine>> {
       _storageKey,
       jsonEncode([
         for (final line in state)
-          {'productId': line.product.id, 'quantity': line.quantity},
+          {
+            'productId': line.product.id,
+            'quantity': line.quantity,
+            if (line.variant != null) 'variantId': line.variant!.id,
+          },
       ]),
     );
   }
@@ -127,7 +141,17 @@ class CartController extends Notifier<List<CartLine>> {
       }
       final matches = products.where((product) => product.id == productId);
       if (matches.isEmpty) continue; // product removed from catalog
-      restored.add(CartLine(product: matches.first, quantity: quantity));
+      final product = matches.first;
+      final variantId = entry['variantId'];
+      ProductVariant? variant;
+      if (variantId is String) {
+        for (final candidate in product.variants) {
+          if (candidate.id == variantId) variant = candidate;
+        }
+      }
+      restored.add(
+        CartLine(product: product, quantity: quantity, variant: variant),
+      );
     }
 
     if (!_userChangedState) {

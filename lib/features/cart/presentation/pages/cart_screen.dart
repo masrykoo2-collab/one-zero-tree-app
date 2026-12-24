@@ -109,7 +109,7 @@ class CartScreen extends ConsumerWidget {
     try {
       await ref
           .read(cartProvider.notifier)
-          .setQuantity(line.product.id, quantity);
+          .setQuantity(line.product.id, quantity, variantId: line.variant?.id);
     } on PlatformException {
       if (context.mounted) _showError(context);
     } on RangeError {
@@ -123,7 +123,9 @@ class CartScreen extends ConsumerWidget {
     CartLine line,
   ) async {
     try {
-      await ref.read(cartProvider.notifier).remove(line.product.id);
+      await ref
+          .read(cartProvider.notifier)
+          .remove(line.product.id, variantId: line.variant?.id);
     } on PlatformException {
       if (context.mounted) _showError(context);
     }
@@ -320,15 +322,28 @@ class _CartLineCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
+                  if (line.variant != null &&
+                      line.variant!.hasMeaningfulLabel) ...[
+                    const SizedBox(height: AppSpacing.xSmall / 2),
+                    Text(
+                      line.variant!.labelFor(locale),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xSmall / 2),
                   Text(
                     strings.isArabic
-                        ? 'سعر القطعة: ${moneyText(context, product.price)}'
-                        : 'Unit price: ${moneyText(context, product.price)}',
+                        ? 'سعر القطعة: ${moneyText(context, line.unitPrice)}'
+                        : 'Unit price: ${moneyText(context, line.unitPrice)}',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.secondaryText),
                   ),
-                  if (!product.inStock) ...[
+                  if (!(line.variant?.inStock ?? product.inStock)) ...[
                     const SizedBox(height: AppSpacing.xSmall / 2),
                     Text(
                       strings.outOfStock,

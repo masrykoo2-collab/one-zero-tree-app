@@ -34,27 +34,49 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
 class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   int _quantity = 1;
 
+  /// المتغير المختار (مقاس/لون)؛ null يعني لسه ما اتهيأش للمنتج ده.
+  String? _selectedVariantId;
+
   @override
   void didUpdateWidget(ProductDetailsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.productId != widget.productId) {
       _quantity = 1;
+      _selectedVariantId = null;
     }
+  }
+
+  ProductVariant? _selectedVariant(Product product) {
+    final selectable = product.selectableVariants;
+    if (selectable.isEmpty) return null;
+    for (final variant in selectable) {
+      if (variant.id == _selectedVariantId) return variant;
+    }
+    // الافتراضي: أول متغير متاح، وإلا الأول.
+    for (final variant in selectable) {
+      if (variant.inStock) return variant;
+    }
+    return selectable.first;
   }
 
   Future<void> _askOnWhatsApp(Product product) async {
     final strings = AppStrings.of(context);
     final locale = Localizations.localeOf(context);
+    final variant = _selectedVariant(product);
+    final variantSuffix = variant == null
+        ? ''
+        : ' - ${variant.labelFor(locale)}';
+    final price = variant?.price ?? product.price;
     if (!WhatsAppService.isConfigured) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.whatsappNotConfigured)));
       return;
     }
     final message = strings.isArabic
-        ? 'مرحبًا، أستفسر عن منتج: ${product.nameFor(locale)} '
-              '(${product.price} ${strings.price})'
-        : 'Hello, I have a question about: ${product.nameFor(locale)} '
-              '(${product.price} ${strings.price})';
+        ? 'مرحبًا، أستفسر عن منتج: ${product.nameFor(locale)}$variantSuffix '
+              '($price ${strings.price})'
+        : 'Hello, I have a question about: ${product.nameFor(locale)}$variantSuffix '
+              '($price ${strings.price})';
     try {
       await WhatsAppService.open(message: message);
     } catch (_) {
@@ -97,6 +119,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         .toList(growable: false);
     final description = product.descriptionFor(locale).trim();
     final textTheme = Theme.of(context).textTheme;
+    final selectableVariants = product.selectableVariants;
+    final selectedVariant = _selectedVariant(product);
+    final displayPrice = selectedVariant?.price ?? product.price;
+    final displayInStock = selectedVariant?.inStock ?? product.inStock;
 
     return Scaffold(
       body: SafeArea(
@@ -164,15 +190,42 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             children: [
                               Expanded(
                                 child: ProductPrice(
-                                  amount: product.price,
+                                  amount: displayPrice,
                                   emphasized: true,
                                 ),
                               ),
-                              StockBadge(inStock: product.inStock),
+                              StockBadge(inStock: displayInStock),
                             ],
                           ),
                         ),
                       ),
+                      if (selectableVariants.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.medium),
+                        Text(
+                          strings.isArabic
+                              ? 'اختار المقاس / اللون'
+                              : 'Choose size / color',
+                          style: textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.xSmall),
+                        Wrap(
+                          spacing: AppSpacing.xSmall,
+                          runSpacing: AppSpacing.xSmall,
+                          children: [
+                            for (final variant in selectableVariants)
+                              _VariantChip(
+                                variant: variant,
+                                locale: locale,
+                                selected: variant.id == selectedVariant?.id,
+                                onSelected: variant.inStock
+                                    ? () => setState(
+                                        () => _selectedVariantId = variant.id,
+                                      )
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.small),
                       OutlinedButton.icon(
                         onPressed: () => _askOnWhatsApp(product),
@@ -268,16 +321,17 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 const SizedBox(width: AppSpacing.small),
                 Expanded(
                   child: FlowButton(
-                    label: product.inStock
+                    label: displayInStock
                         ? strings.addToCart
                         : strings.outOfStock,
                     icon: Icons.add_shopping_cart_outlined,
-                    onPressed: product.inStock
+                    onPressed: displayInStock
                         ? () => addProductToCart(
                             context,
                             ref,
                             product,
                             quantity: _quantity,
+                            variant: selectedVariant,
                           )
                         : null,
                   ),
@@ -718,6 +772,65 @@ class _VideoReviewBannerState extends State<_VideoReviewBanner> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// شريحة اختيار متغير (مقاس/لون) بنقطة لون لو المتغير له لون،
+/// والمتغير اللي خلص مخزونه باين ومش قابل للاختيار.
+class _VariantChip extends StatelessWidget {
+  const _VariantChip({
+    required this.variant,
+    required this.locale,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final ProductVariant variant;
+  final Locale locale;
+  final bool selected;
+  final VoidCallback? onSelected;
+
+  Color? get _swatch {
+    final hex = variant.colorHex?.replaceAll('#', '').trim() ?? '';
+    if (hex.length != 6) return null;
+    final value = int.tryParse(hex, radix: 16);
+    return value == null ? null : Color(0xFF000000 | value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = variant.labelFor(locale);
+    final swatch = _swatch;
+    return ChoiceChip(
+      selected: selected,
+      onSelected: onSelected == null ? null : (_) => onSelected!(),
+      avatar: swatch == null
+          ? null
+          : Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: swatch,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+            ),
+      label: Text(
+        variant.inStock
+            ? label
+            : '$label (${locale.languageCode == 'ar' ? 'غير متاح' : 'sold out'})',
+      ),
+      selectedColor: AppColors.primary.withValues(alpha: 0.14),
+      side: BorderSide(
+        color: selected ? AppColors.primary : AppColors.cardBorder,
+      ),
+      labelStyle: TextStyle(
+        color: variant.inStock
+            ? (selected ? AppColors.primary : AppColors.primaryText)
+            : AppColors.secondaryText,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
     );
   }
 }

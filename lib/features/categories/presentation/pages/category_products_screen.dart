@@ -131,30 +131,9 @@ class _CategoryProductsScreenState
               ),
             ),
             const SizedBox(height: AppSpacing.small),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.medium,
-                ),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final option in sortOptions)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: AppSpacing.xSmall,
-                      ),
-                      child: BrandChip(
-                        label: option.$2,
-                        selected: _sort == option.$1,
-                        onSelected: (_) => setState(() => _sort = option.$1),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            // البراندات فوق، وشريط الكل/الأكثر مبيعًا/تحت 500/الأقل
+            // سعرًا تحتها (طلب أحمد 2026-12-24).
             if (brands.length > 1) ...[
-              const SizedBox(height: AppSpacing.xSmall),
               SizedBox(
                 height: 44,
                 child: ListView(
@@ -183,7 +162,30 @@ class _CategoryProductsScreenState
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.xSmall),
             ],
+            SizedBox(
+              height: 44,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.medium,
+                ),
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final option in sortOptions)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpacing.xSmall,
+                      ),
+                      child: BrandChip(
+                        label: option.$2,
+                        selected: _sort == option.$1,
+                        onSelected: (_) => setState(() => _sort = option.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: AppSpacing.small),
             Expanded(
               child: filteredProducts.isEmpty

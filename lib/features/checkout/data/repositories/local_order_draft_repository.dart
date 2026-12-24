@@ -33,6 +33,8 @@ class LocalOrderDraftRepository {
               'productId': item.productId,
               'quantity': item.quantity,
               'unitPrice': item.unitPrice,
+              if (item.variantId != null) 'variantId': item.variantId,
+              if (item.variantLabel != null) 'variantLabel': item.variantLabel,
             },
         ],
       }),

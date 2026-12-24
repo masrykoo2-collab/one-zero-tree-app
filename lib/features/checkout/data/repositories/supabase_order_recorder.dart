@@ -45,11 +45,21 @@ Future<void> recordOrderBestEffort({
       for (final line in lines)
         {
           'order_id': orderId,
-          'product_id': line.product.id,
-          'variant_id': '${line.product.id}-default',
+          // products.id الحقيقي (مش الـslug) عشان الـFK يقبل،
+          // والمتغير المختار نفسه أو الافتراضي لو العميل ما اختارش.
+          'product_id': line.product.dbId ?? line.product.id,
+          'variant_id':
+              line.variant?.id ??
+              line.product.defaultVariant?.id ??
+              '${line.product.dbId ?? line.product.id}-default',
           'product_name_ar': line.product.nameAr,
           'product_name_en': line.product.nameEn,
-          'unit_price_egp': line.product.price,
+          if (line.variant != null) ...{
+            'variant_label_ar': line.variant!.labelAr,
+            'variant_label_en': line.variant!.labelEn,
+            if (line.variant!.sku != null) 'sku': line.variant!.sku,
+          },
+          'unit_price_egp': line.unitPrice,
           'quantity': line.quantity,
         },
     ]);

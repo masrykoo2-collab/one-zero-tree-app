@@ -141,9 +141,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/tracking',
         pageBuilder: (context, state) => _animatedPage(
           state,
-          const BrowseScaffold(
+          BrowseScaffold(
             showBottomBar: false,
-            child: OrderTrackingScreen(),
+            // extra = رقم الطلب المرجعي لما الضغط على طلب في «طلباتي»
+            // يفتح تتبعه المباشر على طول.
+            child: OrderTrackingScreen(
+              initialReference: state.extra is String
+                  ? state.extra! as String
+                  : null,
+            ),
           ),
         ),
       ),

@@ -100,15 +100,30 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
   final variantRows = await _fetchAll(
     client,
     'public_product_variants',
-    'product_id,price_egp,in_stock',
-    orderBy: 'product_id',
+    'variant_id,product_id,label_ar,label_en,price_egp,in_stock,sku,'
+        'sort_order,color_hex',
+    orderBy: 'product_id,sort_order',
   );
   final inStock = <String, bool>{};
   final variantPrice = <String, num>{};
+  final variantsByProduct = <String, List<ProductVariant>>{};
   for (final v in variantRows) {
     final id = v['product_id'] as String;
     inStock[id] = (inStock[id] ?? false) || (v['in_stock'] as bool? ?? false);
     variantPrice.putIfAbsent(id, () => (v['price_egp'] as num?) ?? 0);
+    variantsByProduct
+        .putIfAbsent(id, () => [])
+        .add(
+          ProductVariant(
+            id: '${v['variant_id']}',
+            labelAr: (v['label_ar'] as String?) ?? '',
+            labelEn: (v['label_en'] as String?) ?? '',
+            price: ((v['price_egp'] as num?) ?? 0).round(),
+            inStock: v['in_stock'] as bool? ?? false,
+            sku: v['sku'] as String?,
+            colorHex: v['color_hex'] as String?,
+          ),
+        );
   }
   final imageRows = await _fetchAll(
     client,
@@ -172,6 +187,8 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
         featured: p['featured'] as bool? ?? false,
         isBestSeller: p['is_best_seller'] as bool? ?? false,
         isNew: p['is_new'] as bool? ?? false,
+        dbId: p['id'] as String?,
+        variants: variantsByProduct[p['id']] ?? const [],
       ),
   ];
 

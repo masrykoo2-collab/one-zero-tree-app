@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
 import '../../../../core/localization/app_strings.dart';
+import '../../../../features/account/application/account_models.dart';
+import '../../../../features/account/application/auth_service.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/application/cart_provider.dart';
@@ -34,6 +38,69 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
   bool _saving = false;
+
+  /// العنوان الافتراضي المحفوظ للعميل المسجل (لو موجود): بيظهر مقفول
+  /// بدل خانات الاسم/التليفون/العنوان، والفورم ما بيفتحش إلا بزرار
+  /// «إضافة عنوان تاني».
+  CustomerAddress? _savedAddress;
+  bool _useNewAddress = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSavedAddress());
+  }
+
+  Future<void> _loadSavedAddress() async {
+    final user = AuthService.currentUser;
+    if (user == null) return;
+    final addresses = await AuthService.fetchAddresses();
+    if (!mounted) return;
+    if (addresses.isNotEmpty) {
+      final saved = addresses.firstWhere(
+        (address) => address.isDefault,
+        orElse: () => addresses.first,
+      );
+      setState(() {
+        _savedAddress = saved;
+        _useNewAddress = false;
+        _applyAddress(saved);
+      });
+      return;
+    }
+    // مسجل من غير عنوان محفوظ: نعبّي الاسم والتليفون من حسابه.
+    final meta = user.userMetadata ?? const <String, dynamic>{};
+    final name = ((meta['full_name'] ?? meta['name']) as String?)?.trim();
+    final phone = (meta['phone'] as String?)?.trim();
+    setState(() {
+      if (name != null && name.isNotEmpty) _nameController.text = name;
+      if (phone != null && phone.isNotEmpty) _phoneController.text = phone;
+    });
+  }
+
+  void _applyAddress(CustomerAddress address) {
+    _nameController.text = address.fullName;
+    _phoneController.text = address.phone;
+    _addressController.text = address.displayLine;
+  }
+
+  void _openNewAddressForm() {
+    setState(() {
+      _useNewAddress = true;
+      _nameController.clear();
+      _phoneController.clear();
+      _addressController.clear();
+    });
+  }
+
+  void _useSavedAddress() {
+    final saved = _savedAddress;
+    if (saved == null) return;
+    setState(() {
+      _useNewAddress = false;
+      _applyAddress(saved);
+    });
+  }
 
   @override
   void dispose() {
@@ -98,33 +165,143 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                           .titleLarge,
                                     ),
                                     const SizedBox(height: AppSpacing.small),
-                                    _buildField(
-                                      label: strings.fullName,
-                                      controller: _nameController,
-                                      validator: (value) =>
-                                          value == null || value.trim().isEmpty
-                                          ? strings.requiredField
-                                          : null,
-                                      textInputAction: TextInputAction.next,
-                                    ),
-                                    const SizedBox(height: AppSpacing.small),
-                                    _buildField(
-                                      label: strings.phoneNumber,
-                                      controller: _phoneController,
-                                      keyboardType: TextInputType.phone,
-                                      validator: _validatePhone,
-                                      textInputAction: TextInputAction.next,
-                                    ),
-                                    const SizedBox(height: AppSpacing.small),
-                                    _buildField(
-                                      label: strings.address,
-                                      controller: _addressController,
-                                      validator: (value) =>
-                                          value == null || value.trim().isEmpty
-                                          ? strings.requiredField
-                                          : null,
-                                      textInputAction: TextInputAction.next,
-                                    ),
+                                    if (_savedAddress != null &&
+                                        !_useNewAddress) ...[
+                                      // العنوان المحفوظ الافتراضي، مقفول —
+                                      // مفيش خانات مفتوحة.
+                                      Container(
+                                        padding: const EdgeInsets.all(
+                                          AppSpacing.small,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary.withValues(
+                                            alpha: 0.04,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: AppColors.primary.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Icon(
+                                              Icons.location_on_outlined,
+                                              color: AppColors.primary,
+                                              size: 22,
+                                            ),
+                                            const SizedBox(
+                                              width: AppSpacing.xSmall,
+                                            ),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    _savedAddress!.fullName,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                  if (_savedAddress!
+                                                      .displayLine
+                                                      .isNotEmpty)
+                                                    Text(
+                                                      _savedAddress!
+                                                          .displayLine,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodyMedium
+                                                          ?.copyWith(
+                                                            color: AppColors
+                                                                .secondaryText,
+                                                          ),
+                                                    ),
+                                                  Text(
+                                                    _savedAddress!.phone,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodySmall
+                                                        ?.copyWith(
+                                                          color: AppColors
+                                                              .secondaryText,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.xSmall),
+                                      OutlinedButton.icon(
+                                        onPressed: _openNewAddressForm,
+                                        icon: const Icon(
+                                          Icons.add_location_alt_outlined,
+                                        ),
+                                        label: Text(
+                                          strings.isArabic
+                                              ? 'إضافة عنوان تاني'
+                                              : 'Add another address',
+                                        ),
+                                      ),
+                                    ] else ...[
+                                      _buildField(
+                                        label: strings.fullName,
+                                        controller: _nameController,
+                                        validator: (value) =>
+                                            value == null ||
+                                                value.trim().isEmpty
+                                            ? strings.requiredField
+                                            : null,
+                                        textInputAction: TextInputAction.next,
+                                      ),
+                                      const SizedBox(height: AppSpacing.small),
+                                      _buildField(
+                                        label: strings.phoneNumber,
+                                        controller: _phoneController,
+                                        keyboardType: TextInputType.phone,
+                                        validator: _validatePhone,
+                                        textInputAction: TextInputAction.next,
+                                      ),
+                                      const SizedBox(height: AppSpacing.small),
+                                      _buildField(
+                                        label: strings.address,
+                                        controller: _addressController,
+                                        validator: (value) =>
+                                            value == null ||
+                                                value.trim().isEmpty
+                                            ? strings.requiredField
+                                            : null,
+                                        textInputAction: TextInputAction.next,
+                                      ),
+                                      if (_savedAddress != null) ...[
+                                        const SizedBox(
+                                          height: AppSpacing.xSmall,
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: _useSavedAddress,
+                                          icon: const Icon(
+                                            Icons.location_on_outlined,
+                                          ),
+                                          label: Text(
+                                            strings.isArabic
+                                                ? 'استخدام العنوان المحفوظ'
+                                                : 'Use saved address',
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                     const SizedBox(height: AppSpacing.small),
                                     _buildField(
                                       label: strings.notes,
@@ -201,7 +378,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     int shipping,
     int grandTotal,
   ) async {
-    if (!_formKey.currentState!.validate()) return;
+    // العنوان المحفوظ الافتراضي: الخانات مقفولة ومعبّاة منه أصلًا.
+    if (_useNewAddress && !_formKey.currentState!.validate()) return;
 
     setState(() => _saving = true);
     final strings = AppStrings.of(context);
@@ -223,13 +401,33 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           OrderDraftItem(
             productId: line.product.id,
             quantity: line.quantity,
-            unitPrice: line.product.price,
+            unitPrice: line.unitPrice,
+            variantId: line.variant?.id,
+            variantLabel: line.variant?.labelFor(locale),
           ),
       ],
     );
 
     try {
       await ref.read(orderDraftRepositoryProvider).save(draft);
+      // عنوان جديد من عميل مسجل: يتحفظ في عناوينه (افتراضي لو أول
+      // عنوان) — best-effort ومش بيوقف الطلب أبدًا.
+      if (_useNewAddress && AuthService.currentUser != null) {
+        final phone = normalizeEgyptianPhone(draft.phoneNumber);
+        if (phone != null) {
+          unawaited(
+            AuthService.addAddress(
+              CustomerAddress(
+                id: '',
+                fullName: draft.fullName,
+                phone: phone,
+                addressLine1: draft.address,
+                isDefault: _savedAddress == null,
+              ),
+            ).catchError((_) {}),
+          );
+        }
+      }
       // Record-only into the store tables; failure never blocks WhatsApp.
       await recordOrderBestEffort(
         draft: draft,
@@ -250,8 +448,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         '',
         ar ? 'المنتجات:' : 'Items:',
         for (final line in lines)
-          '- ${line.product.nameFor(locale)} × ${line.quantity} '
-              '(${money(line.product.price)} × ${line.quantity} = ${money(line.total)})',
+          '- ${line.product.nameFor(locale)}'
+              '${line.variant != null && line.variant!.hasMeaningfulLabel ? ' - ${line.variant!.labelFor(locale)}' : ''}'
+              ' × ${line.quantity} '
+              '(${money(line.unitPrice)} × ${line.quantity} = ${money(line.total)})',
         '',
         '${strings.subtotal}: ${money(subtotal)}',
         '${ar ? 'الشحن' : 'Shipping'}: '
@@ -273,9 +473,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         items: [
           for (final line in lines)
             ReceiptItemData(
-              name: line.product.nameFor(locale),
+              name:
+                  '${line.product.nameFor(locale)}'
+                  '${line.variant != null && line.variant!.hasMeaningfulLabel ? ' - ${line.variant!.labelFor(locale)}' : ''}',
               quantity: line.quantity,
-              price: line.product.price,
+              price: line.unitPrice,
             ),
         ],
         subtotal: subtotal,
@@ -356,7 +558,7 @@ class _OrderSummary extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         Text(
-                          '${moneyText(context, line.product.price)} × ${line.quantity}',
+                          '${moneyText(context, line.unitPrice)} × ${line.quantity}',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.secondaryText),
                         ),
