@@ -21,6 +21,7 @@ import '../../features/wallet/presentation/wallet_widgets.dart';
 import '../../features/products/presentation/pages/product_details_screen.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
 import '../../shared/widgets/browse_scaffold.dart';
+import '../../shared/widgets/double_back_exit.dart';
 import '../app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -29,7 +30,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: SplashScreen.route,
-        builder: (context, state) => const SplashScreen(),
+        builder: (context, state) =>
+            const DoubleBackExit(child: SplashScreen()),
       ),
       GoRoute(
         path: OnboardingScreen.route,
@@ -39,7 +41,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               .hasCompletedOnboarding();
           return isCompleted ? '/home' : null;
         },
-        builder: (context, state) => const OnboardingScreen(),
+        builder: (context, state) =>
+            const DoubleBackExit(child: OnboardingScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -49,7 +52,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) =>
+                    const DoubleBackExit(child: HomeScreen()),
               ),
             ],
           ),
@@ -57,7 +61,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/categories',
-                builder: (context, state) => const CategoriesScreen(),
+                builder: (context, state) =>
+                    const DoubleBackExit(child: CategoriesScreen()),
               ),
             ],
           ),
@@ -65,7 +70,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/cart',
-                builder: (context, state) => const CartScreen(),
+                builder: (context, state) =>
+                    const DoubleBackExit(child: CartScreen()),
               ),
             ],
           ),
@@ -73,7 +79,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/account',
-                builder: (context, state) => const AccountScreen(),
+                builder: (context, state) =>
+                    const DoubleBackExit(child: AccountScreen()),
               ),
             ],
           ),
@@ -206,7 +213,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 CustomTransitionPage<void> _animatedPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    child: child,
+    child: DoubleBackExit(child: child),
     transitionDuration: const Duration(milliseconds: 220),
     reverseTransitionDuration: const Duration(milliseconds: 180),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {

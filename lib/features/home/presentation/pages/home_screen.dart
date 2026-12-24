@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,26 +25,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  DateTime? _lastBackPress;
-
-  void _onBackPressed() {
-    final now = DateTime.now();
-    final last = _lastBackPress;
-    if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
-      SystemNavigator.pop();
-      return;
-    }
-    _lastBackPress = now;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('دوس تاني للخروج'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -53,12 +32,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final products = ref.watch(productsProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _onBackPressed();
-      },
-      child: ResponsiveContent(
+    return ResponsiveContent(
         maxWidth: 960,
         padding: EdgeInsets.zero,
         child: SingleChildScrollView(
@@ -222,7 +196,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 }
