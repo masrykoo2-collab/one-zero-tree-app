@@ -24,9 +24,22 @@ import '../../shared/widgets/browse_scaffold.dart';
 import '../../shared/widgets/double_back_exit.dart';
 import '../app_shell.dart';
 
+/// رجوع تسجيل الدخول (Google/Facebook) من المتصفح:
+/// `com.onezerothree.app://login-callback/?code=...`
+/// Supabase بيكمل الجلسة من الـdeep link نفسه بشكل مستقل عن الراوتر،
+/// فالراوتر لازم ما يعرضه كصفحة (كان بيطلع Page Not Found) ويرجع
+/// العميل لصفحة الحساب، وهي بتتحدث لوحدها أول ما الجلسة تكمل.
+String? authCallbackRedirect(Uri uri) {
+  final isCallback =
+      (uri.scheme == 'com.onezerothree.app' && uri.host == 'login-callback') ||
+      uri.path == '/login-callback';
+  return isCallback ? '/account' : null;
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: SplashScreen.route,
+    redirect: (context, state) => authCallbackRedirect(state.uri),
     routes: [
       GoRoute(
         path: SplashScreen.route,
