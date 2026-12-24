@@ -297,18 +297,14 @@ void main() {
       '/search',
       '/favorites',
       '/cart',
+      '/account',
     ]) {
       await go(route);
       expect(topBar, findsOneWidget, reason: 'top bar on $route');
       expect(dock, findsOneWidget, reason: 'dock on $route');
     }
-    // Product / account / checkout / tracking: top bar only.
-    for (final route in [
-      '/products/kisonli-c100',
-      '/account',
-      '/checkout',
-      '/tracking',
-    ]) {
+    // Product / checkout / tracking: top bar only.
+    for (final route in ['/products/kisonli-c100', '/checkout', '/tracking']) {
       await go(route);
       expect(topBar, findsOneWidget, reason: 'top bar on $route');
       expect(dock, findsNothing, reason: 'no dock on $route');
@@ -350,6 +346,54 @@ void main() {
       platformCalls.where((c) => c.method == 'SystemNavigator.pop'),
       hasLength(1),
     );
+  });
+
+  testWidgets('account shows dock, back goes one step to previous tab', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [catalogDataProvider.overrideWithValue(loadCatalogFixture())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const OneZeroThreeApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('تسوّق حسب الفئة'), findsOneWidget);
+
+    // Home -> cart -> account, so back must land on cart, not home.
+    await tester.tap(find.byKey(const ValueKey<String>('bottom-navigation-3')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(container.read(appRouterProvider).state.uri.path, '/cart');
+
+    // Open account from the dock: bottom navigation stays visible.
+    await tester.tap(find.byKey(const ValueKey<String>('bottom-navigation-4')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('حسابي'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey<String>('bottom-navigation-0')),
+      findsOneWidget,
+    );
+
+    // One back press: one step back to the previous tab (cart).
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(container.read(appRouterProvider).state.uri.path, '/cart');
+
+    // Another back press: one more step back, to home.
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('تسوّق حسب الفئة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tapping the logo returns home from every page', (tester) async {
@@ -423,10 +467,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('شروط الاستبدال والاسترجاع'), findsOneWidget);
-    expect(
-      find.textContaining('سياسة واضحة وعادلة تضمن حقك'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('سياسة واضحة وعادلة تضمن حقك'), findsOneWidget);
 
     container.read(appRouterProvider).go('/info/about');
     await tester.pump(const Duration(milliseconds: 600));

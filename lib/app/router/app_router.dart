@@ -31,7 +31,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: SplashScreen.route,
         builder: (context, state) =>
-            const DoubleBackExit(child: SplashScreen()),
+            const DoubleBackExit(exitApp: true, child: SplashScreen()),
       ),
       GoRoute(
         path: OnboardingScreen.route,
@@ -42,7 +42,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return isCompleted ? '/home' : null;
         },
         builder: (context, state) =>
-            const DoubleBackExit(child: OnboardingScreen()),
+            const DoubleBackExit(exitApp: true, child: OnboardingScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -52,8 +52,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, state) =>
-                    const DoubleBackExit(child: HomeScreen()),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),
@@ -61,8 +60,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/categories',
-                builder: (context, state) =>
-                    const DoubleBackExit(child: CategoriesScreen()),
+                builder: (context, state) => const CategoriesScreen(),
               ),
             ],
           ),
@@ -70,8 +68,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/cart',
-                builder: (context, state) =>
-                    const DoubleBackExit(child: CartScreen()),
+                builder: (context, state) => const CartScreen(),
               ),
             ],
           ),
@@ -79,8 +76,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/account',
-                builder: (context, state) =>
-                    const DoubleBackExit(child: AccountScreen()),
+                builder: (context, state) => const AccountScreen(),
               ),
             ],
           ),

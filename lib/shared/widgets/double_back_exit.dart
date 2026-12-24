@@ -1,13 +1,16 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Ahmed's rule: leaving any open page takes two back presses.
-/// First press shows «دوس تاني للخروج»; a second press within
-/// two seconds leaves the page (or exits the app at the root).
+/// Ahmed's rule: back goes one step back to the previous page. The app
+/// only exits with two back presses in a row while on the home page
+/// (handled by the shell); [exitApp] pages (splash/onboarding, before
+/// home exists) keep double-press exit.
 class DoubleBackExit extends StatefulWidget {
-  const DoubleBackExit({super.key, required this.child});
+  const DoubleBackExit({super.key, required this.child, this.exitApp = false});
 
   final Widget child;
+  final bool exitApp;
 
   @override
   State<DoubleBackExit> createState() => _DoubleBackExitState();
@@ -17,16 +20,20 @@ class _DoubleBackExitState extends State<DoubleBackExit> {
   DateTime? _lastBackPress;
 
   void _onBackPressed() {
-    final now = DateTime.now();
-    final last = _lastBackPress;
-    if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
-      _lastBackPress = null;
+    if (!widget.exitApp) {
       final navigator = Navigator.of(context);
       if (navigator.canPop()) {
         navigator.pop();
       } else {
-        SystemNavigator.pop();
+        context.go('/home');
       }
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBackPress;
+    if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
+      _lastBackPress = null;
+      SystemNavigator.pop();
       return;
     }
     _lastBackPress = now;
