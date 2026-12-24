@@ -1,5 +1,3 @@
-
-
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -7,16 +5,23 @@ import 'account_models.dart';
 
 /// خطأ حسابات برسالة جاهزة للعرض على العميل (عربي/إنجليزي).
 class AuthFailure implements Exception {
-  const AuthFailure(this.arabic, this.english);
+  const AuthFailure(this.arabic, this.english, {this.requiresSupport = false});
 
   final String arabic;
   final String english;
+
+  /// الحذف محتاج الدعم الفني (عميل استخدم المحفظة، migration 0016).
+  final bool requiresSupport;
 
   String message(bool isArabic) => isArabic ? arabic : english;
 
   @override
   String toString() => arabic;
 }
+
+/// رفض حذف حساب عميل المحفظة ذاتيًا (migration 0016).
+bool isWalletDeletionSupportError(String message) =>
+    message.contains('wallet_account_deletion_requires_support');
 
 /// تطبيع رقم موبايل مصري لصيغة 01xxxxxxxxx.
 /// يقبل +20 / 0020 / 20 في الأول ومسافات وشرطات. يرجع null لو مش صالح.
@@ -491,6 +496,60 @@ abstract final class AuthService {
     );
   }
 
+  /// تغيير البريد: Supabase بيبعت رابط تأكيد على البريد الجديد،
+  /// والتغيير ما بيتمش غير بعد التأكيد منه (وكمان رابط للبريد
+  /// القديم لو Secure email change مفعّلة). profiles.email ما
+  /// بيتحدثش هنا عشان الدخول برقم الموبايل ما يروحش لبريد لسه
+  /// ما اتأكدش؛ بيتحدث مع أول دخول بعد التأكيد (_upsertProfile).
+  static Future<void> updateEmail(String newEmail) async {
+    if (_auth.currentUser == null) throw _generic;
+    try {
+      await _auth.updateUser(
+        UserAttributes(email: newEmail.trim().toLowerCase()),
+      );
+    } on AuthException catch (e) {
+      final msg = e.message.toLowerCase();
+      if (msg.contains('already') || msg.contains('exists')) {
+        throw const AuthFailure(
+          'البريد ده مستخدم في حساب تاني.',
+          'This email is already used by another account.',
+        );
+      }
+      throw _mapAuthException(e);
+    } catch (_) {
+      throw _generic;
+    }
+  }
+
+  /// تغيير عنوان محفوظ. لو بقى افتراضي، بنلغي افتراضية الباقي الأول
+  /// (نفس منطق الإضافة والموقع).
+  static Future<void> updateAddress(CustomerAddress address) async {
+    final client = _client;
+    final user = client?.auth.currentUser;
+    if (client == null || user == null || address.id.isEmpty) throw _generic;
+    try {
+      if (address.isDefault) {
+        await client
+            .from('customer_addresses')
+            .update({'is_default': false})
+            .eq('customer_id', user.id)
+            .neq('id', address.id);
+      }
+      await client
+          .from('customer_addresses')
+          .update(address.toInsertRow(user.id)..remove('customer_id'))
+          .eq('id', address.id)
+          .eq('customer_id', user.id);
+    } on PostgrestException {
+      throw const AuthFailure(
+        'مش قادرين نحفظ العنوان دلوقتي، حاول تاني بعد شوية.',
+        'Could not save the address right now, try again later.',
+      );
+    } catch (_) {
+      throw _generic;
+    }
+  }
+
   /// حذف الحساب نهائيًا عن طريق RPC اسمها delete_my_account
   /// (migration 0012). لو لسه مش مطبقة على الرئيسي بنعرض خطأ واضح
   /// إن الحذف مش مفعّل — مش نجاح كاذب. بعد الحذف بنعمل خروج محلي.
@@ -500,6 +559,14 @@ abstract final class AuthService {
     try {
       await client.rpc('delete_my_account');
     } on PostgrestException catch (e) {
+      // قرار أحمد: عميل المحفظة يحذف عن طريق الدعم الفني (0016).
+      if (isWalletDeletionSupportError(e.message)) {
+        throw const AuthFailure(
+          'حسابك استخدم المحفظة، تواصل مع الدعم الفني لحذف الحساب',
+          'Your account used the wallet, contact support to delete it',
+          requiresSupport: true,
+        );
+      }
       // PGRST202/42883: الدالة لسه مش موجودة (0012 ما اتطبقتش).
       if (e.code == 'PGRST202' || e.code == '42883') {
         throw const AuthFailure(

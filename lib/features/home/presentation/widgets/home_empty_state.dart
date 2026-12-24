@@ -44,7 +44,7 @@ class HomeEmptyState extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(title, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: AppSpacing.xSmall / 2),
+                const SizedBox(height: 6),
                 Text(
                   message,
                   style: Theme.of(context).textTheme.bodySmall

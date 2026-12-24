@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../design_system/tokens/app_colors.dart';
 import '../../design_system/tokens/app_spacing.dart';
 import 'app_brand_mark.dart';
 
@@ -26,12 +27,20 @@ class AppHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (showBack)
-            IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onPressed: onBack ?? () => Navigator.maybePop(context),
-              icon: const Icon(Icons.arrow_back),
+          if (showBack) ...[
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.5),
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.glassBorder),
+              ),
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: onBack ?? () => Navigator.maybePop(context),
+                icon: const Icon(Icons.arrow_back),
+              ),
             ),
+          ],
           Expanded(
             child: title == null
                 ? const AppBrandMark()

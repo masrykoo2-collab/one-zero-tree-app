@@ -248,7 +248,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           description,
                           style: textTheme.bodyMedium?.copyWith(
                             color: AppColors.secondaryText,
-                            height: 1.6,
                           ),
                         ),
                       ],

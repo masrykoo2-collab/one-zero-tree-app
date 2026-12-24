@@ -24,7 +24,11 @@ class LocalOrderDraftRepository {
         'createdAt': draft.createdAt.toIso8601String(),
         'fullName': draft.fullName,
         'phoneNumber': draft.phoneNumber,
+        'governorate': draft.governorate,
+        'area': draft.area,
         'address': draft.address,
+        'landmark': draft.landmark,
+        // ملحوظة المندوب — نفس اسم حقل السيرفر orders.notes.
         'notes': draft.notes,
         'total': draft.total,
         'items': [

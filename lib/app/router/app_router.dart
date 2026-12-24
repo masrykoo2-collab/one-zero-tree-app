@@ -17,6 +17,7 @@ import '../../features/home/presentation/pages/splash_screen.dart';
 import '../../features/onboarding/application/onboarding_providers.dart';
 import '../../features/onboarding/presentation/pages/onboarding_screen.dart';
 import '../../features/orders/presentation/pages/order_tracking_screen.dart';
+import '../../features/wallet/presentation/wallet_widgets.dart';
 import '../../features/products/presentation/pages/product_details_screen.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
 import '../../shared/widgets/browse_scaffold.dart';
@@ -170,6 +171,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           BrowseScaffold(
             child: OfferPageScreen(slug: state.pathParameters['slug']!),
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/account/settings',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          const BrowseScaffold(
+            showBottomBar: false,
+            child: AccountSettingsScreen(),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/wallet',
+        pageBuilder: (context, state) => _animatedPage(
+          state,
+          const BrowseScaffold(showBottomBar: false, child: WalletScreen()),
         ),
       ),
       GoRoute(

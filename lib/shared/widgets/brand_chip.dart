@@ -23,8 +23,10 @@ class BrandChip extends StatelessWidget {
       onSelected: onSelected,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.small),
-      shape: const StadiumBorder(side: BorderSide(color: AppColors.cardBorder)),
-      backgroundColor: AppColors.card,
+      shape: const StadiumBorder(
+        side: BorderSide(color: AppColors.glassBorder),
+      ),
+      backgroundColor: AppColors.glassFill,
       selectedColor: AppColors.primary.withValues(alpha: 0.1),
       labelStyle: TextStyle(
         color: selected ? AppColors.primary : AppColors.secondaryText,

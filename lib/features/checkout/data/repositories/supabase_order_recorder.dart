@@ -33,7 +33,13 @@ Future<void> recordOrderBestEffort({
         'customer_id': client.auth.currentUser!.id,
       'customer_full_name': draft.fullName,
       'customer_phone': draft.phoneNumber,
+      // عقد العنوان/الملحوظة مع الموقع: المحافظة governorate_code،
+      // المنطقة city، العنوان بالتفصيل address_line1، وملحوظة
+      // المندوب notes (null لو فاضية) — مفيش عمود courier_note.
+      if (draft.governorate.isNotEmpty) 'governorate_code': draft.governorate,
+      if (draft.area.isNotEmpty) 'city': draft.area,
       'address_line1': draft.address,
+      if (draft.landmark.isNotEmpty) 'landmark': draft.landmark,
       'notes': draft.notes,
       'locale': locale,
       'payment_method': 'cod',

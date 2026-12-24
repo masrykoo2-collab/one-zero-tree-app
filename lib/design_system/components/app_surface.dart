@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/app_colors.dart';
-import '../tokens/app_radii.dart';
-import '../tokens/app_shadows.dart';
+import 'glass_surface.dart';
 
 class AppSurface extends StatelessWidget {
   const AppSurface({required this.child, this.padding, super.key});
@@ -14,11 +12,7 @@ class AppSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadii.cardBorderRadius,
-        boxShadow: AppShadows.card,
-      ),
+      decoration: glassDecoration(),
       child: child,
     );
   }

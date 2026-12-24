@@ -55,12 +55,13 @@ void main() {
       expect(completedStagesForStatus('confirmed'), 2);
       expect(completedStagesForStatus('preparing'), 3);
       expect(completedStagesForStatus('shipped'), 4);
-      expect(completedStagesForStatus('delivered'), 5);
+      expect(completedStagesForStatus('out_for_delivery'), 5);
+      expect(completedStagesForStatus('delivered'), 6);
     });
 
     test('return statuses keep the full timeline', () {
-      expect(completedStagesForStatus('return_requested'), 5);
-      expect(completedStagesForStatus('returned'), 5);
+      expect(completedStagesForStatus('return_requested'), 6);
+      expect(completedStagesForStatus('returned'), 6);
     });
 
     test('cancelled and unknown statuses complete no stages', () {

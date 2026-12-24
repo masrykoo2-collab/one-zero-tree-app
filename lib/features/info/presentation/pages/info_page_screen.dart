@@ -131,29 +131,24 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
               const SizedBox(height: AppSpacing.xSmall),
               Text(
                 isAr ? content.titleAr : content.titleEn,
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.medium),
               if (_policyParagraphs != null)
                 for (final paragraph in _policyParagraphs!) ...[
                   Text(
                     paragraph,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.secondaryText,
-                      height: 1.7,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText),
                   ),
                   const SizedBox(height: AppSpacing.small),
                 ]
               else
                 Text(
                   isAr ? content.introAr : content.introEn,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.secondaryText,
-                    height: 1.7,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.secondaryText),
                 ),
               if (widget.slug == 'contact') ...[
                 const SizedBox(height: AppSpacing.large),
@@ -164,9 +159,7 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
                       mode: LaunchMode.externalApplication,
                     ),
                     icon: Icon(link.$1),
-                    label: Text(
-                      '${isAr ? link.$2 : link.$3} · ${link.$4}',
-                    ),
+                    label: Text('${isAr ? link.$2 : link.$3} · ${link.$4}'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(48, 52),
                       alignment: AlignmentDirectional.centerStart,
@@ -205,10 +198,8 @@ class _InfoPageScreenState extends State<InfoPageScreen> {
                     ),
                     child: Text(
                       detail,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.secondaryText,
-                        height: 1.7,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.secondaryText),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.small),

@@ -22,6 +22,9 @@ class ReceiptPrinter extends StatefulWidget {
     required this.items,
     required this.shipping,
     required this.customerLines,
+    this.walletDiscount = 0,
+    this.subtotalOverride,
+    this.totalOverride,
     this.store = 'One Zero Three',
     this.address = '',
     this.phone = '',
@@ -38,6 +41,13 @@ class ReceiptPrinter extends StatefulWidget {
   final String message;
   final List<ReceiptItemData> items;
   final int shipping;
+
+  /// خصم المحفظة من السيرفر؛ بيظهر سطرًا وبيتخصم من الإجمالي.
+  final int walletDiscount;
+
+  /// أرقام السيرفر الحقيقية لو موجودة (طلب المحفظة) بدل الحساب المحلي.
+  final int? subtotalOverride;
+  final int? totalOverride;
   final List<String> customerLines;
   final bool isArabic;
   final VoidCallback? onTear;
@@ -59,8 +69,11 @@ class _ReceiptPrinterState extends State<ReceiptPrinter>
   bool _tornNotified = false;
 
   int get _subtotal =>
+      widget.subtotalOverride ??
       widget.items.fold(0, (sum, i) => sum + i.price * i.quantity);
-  int get _total => _subtotal + widget.shipping;
+  int get _total =>
+      widget.totalOverride ??
+      _subtotal + widget.shipping - widget.walletDiscount;
   bool get _ar => widget.isArabic;
   String _t(String ar, String en) => _ar ? ar : en;
   String _money(int v) => _ar ? '$v ج.م.' : 'EGP $v';
@@ -488,12 +501,12 @@ class _ReceiptPrinterState extends State<ReceiptPrinter>
                 ),
               rule(),
               line(_t('المنتجات', 'Subtotal'), _plain(_subtotal)),
-              line(
-                _t('الشحن', 'Shipping'),
-                widget.shipping == 0
-                    ? _t('مجاني', 'Free')
-                    : _plain(widget.shipping),
-              ),
+              line(_t('الشحن', 'Shipping'), _plain(widget.shipping)),
+              if (widget.walletDiscount > 0)
+                line(
+                  _t('خصم المحفظة', 'Wallet discount'),
+                  '-${_plain(widget.walletDiscount)}',
+                ),
               const SizedBox(height: 6),
               line(
                 _t('الإجمالي', 'Total'),

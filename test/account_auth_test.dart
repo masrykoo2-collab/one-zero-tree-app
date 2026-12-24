@@ -22,6 +22,18 @@ void main() {
     });
   });
 
+  group('wallet account deletion', () {
+    test('recognizes the support-required refusal', () {
+      expect(
+        isWalletDeletionSupportError(
+          'wallet_account_deletion_requires_support',
+        ),
+        isTrue,
+      );
+      expect(isWalletDeletionSupportError('not authenticated'), isFalse);
+    });
+  });
+
   group('looksLikeEmail', () {
     test('valid and invalid emails', () {
       expect(looksLikeEmail('a@b.com'), isTrue);

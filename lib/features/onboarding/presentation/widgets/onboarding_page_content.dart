@@ -68,8 +68,8 @@ class OnboardingPageContent extends StatelessWidget {
                   Text(
                     description,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: AppColors.secondaryText, height: 1.5),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText),
                   ),
                 ],
               ),

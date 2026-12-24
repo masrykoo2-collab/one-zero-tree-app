@@ -101,7 +101,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
               Center(
                 child: ReceiptPrinter(
                   store: 'One Zero Three',
-                  address: receipt.address,
+                  address: receipt.displayAddress,
                   date: date,
                   orderNumber: receipt.reference,
                   phone: receipt.phoneNumber,
@@ -110,12 +110,19 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                       : 'Thanks for ordering from One Zero Three',
                   items: receipt.items,
                   shipping: receipt.shipping,
+                  walletDiscount: receipt.walletDiscount,
+                  subtotalOverride: receipt.subtotal,
+                  totalOverride: receipt.total,
                   customerLines: [
                     '${ar ? 'الاسم' : 'Name'}: ${receipt.fullName}',
                     '${ar ? 'الهاتف' : 'Phone'}: ${receipt.phoneNumber}',
-                    '${ar ? 'العنوان' : 'Address'}: ${receipt.address}',
+                    '${ar ? 'العنوان' : 'Address'}: ${receipt.displayAddress}',
                     if (receipt.notes != null && receipt.notes!.isNotEmpty)
-                      '${ar ? 'ملاحظات' : 'Notes'}: ${receipt.notes}',
+                      '${ar ? 'ملحوظة للمندوب' : 'Courier note'}: ${receipt.notes}',
+                    if (receipt.walletBalanceAfter != null)
+                      ar
+                          ? 'رصيد المحفظة المتبقي: ${receipt.walletBalanceAfter} ج.م'
+                          : 'Remaining wallet balance: EGP ${receipt.walletBalanceAfter}',
                     ar ? 'الدفع: عند الاستلام' : 'Payment: cash on delivery',
                   ],
                   isArabic: ar,

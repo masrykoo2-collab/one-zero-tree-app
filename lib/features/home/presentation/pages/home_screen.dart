@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../design_system/components/glass_surface.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
@@ -89,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       isArabic
                           ? 'كل فئات الموبايل وصناعة المحتوى'
@@ -146,6 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       isArabic ? 'تشكيلة العروض الحصرية' : 'Exclusive offers',
                       style: Theme.of(context).textTheme.headlineSmall
@@ -224,23 +227,161 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+/// صورة شبكة بـfallback مصمم (ملاحظة أشرف 2026-12-24): الهيرو كان
+/// بيظهر فاضي بأيقونة مكانية في السكرينشوت لأن بيئة الاختبار ما
+/// بتحمّلش صور الشبكة. الصورة الحقيقية هي الأساس، ولو ما اتحملتش
+/// (تحميل أو خطأ) بيظهر سطح زجاجي بتدرّج ألوان البراند وعنوان
+/// القسم وكلام توضيحي صغير — مش فراغ ولا أيقونة لوحدها.
 class _NetImage extends StatelessWidget {
-  const _NetImage(this.url, {this.fit});
+  const _NetImage(this.url, {this.fit, this.fallbackTitle});
   final String url;
   final BoxFit? fit;
+
+  /// عنوان يظهر في الـfallback (اسم قسم السلايد مثلًا).
+  final String? fallbackTitle;
 
   @override
   Widget build(BuildContext context) {
     return Image.network(
       url,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) => Container(
-        color: const Color(0xFFE8EEF0),
-        alignment: Alignment.center,
-        child: const Icon(Icons.image_outlined, color: AppColors.secondaryText),
-      ),
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : Container(color: const Color(0xFFE8EEF0)),
+      gaplessPlayback: true,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
+        return _NetImageFallback(title: fallbackTitle, loading: true);
+      },
+      errorBuilder: (context, error, stackTrace) =>
+          _NetImageFallback(title: fallbackTitle, loading: false),
+    );
+  }
+}
+
+class _NetImageFallback extends StatelessWidget {
+  const _NetImageFallback({required this.title, required this.loading});
+  final String? title;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final textTheme = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // أماكن صغيرة (لوجوهات الشركاء): تدرّج وأيقونة بس، من غير
+        // كلام يزحم أو يفيض.
+        final compact =
+            constraints.maxWidth < 170 ||
+            (constraints.hasBoundedHeight && constraints.maxHeight < 150);
+        final content = Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFFD9EFEC), Color(0xFFF6FAF9)],
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: -36,
+              end: -36,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primary.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: -48,
+              start: -24,
+              child: Container(
+                width: 130,
+                height: 130,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.accentOnDark.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+            Center(
+              child: Padding(
+                padding: EdgeInsets.all(
+                  compact ? AppSpacing.xSmall : AppSpacing.medium,
+                ),
+                // FittedBox: الـfallback ما يفيضش أبدًا في أماكن ضيقة.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: compact ? 40 : 56,
+                        height: compact ? 40 : 56,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.glassBorder),
+                        ),
+                        child: loading
+                            ? const Padding(
+                                padding: EdgeInsets.all(14),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : Icon(
+                                Icons.storefront_outlined,
+                                color: AppColors.primary,
+                                size: compact ? 20 : 28,
+                              ),
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(height: AppSpacing.small),
+                        Text(
+                          title ?? 'One Zero Three',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryHover,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        // الكلام التوضيحي بخط صغير (طلب أحمد 2026-12-24).
+                        Text(
+                          loading
+                              ? (isArabic
+                                    ? 'الصورة بتتحمّل…'
+                                    : 'Loading image…')
+                              : (isArabic
+                                    ? 'الصورة مش متاحة دلوقتي، دوس للتصفح'
+                                    : 'Image unavailable, tap to browse'),
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+        // بانر من غير ارتفاع محدد (WhiteFriday): ارتفاع ثابت للـfallback
+        // عشان ما ينهارش لصفر لو الصورة وقعت.
+        return constraints.hasBoundedHeight
+            ? content
+            : SizedBox(height: 150, child: content);
+      },
     );
   }
 }
@@ -259,19 +400,26 @@ class _HeroSliderState extends State<_HeroSlider> {
     initialPage: _initialPage,
   );
   int _page = 0;
-  // (image, category slug) — tapping a slide opens its category directly.
+  // (image, category slug, fallback title ar, fallback title en) —
+  // tapping a slide opens its category directly.
   static const _slides = [
     (
       'https://wan-zero-three.vercel.app/images/homepage/Slider1.webp',
       'airpods-earbuds',
+      'ايربودز وسماعات',
+      'Earbuds & headphones',
     ),
     (
       'https://wan-zero-three.vercel.app/images/homepage/Slider2.png',
       'lighting-photography',
+      'إضاءة وتصوير',
+      'Lighting & photography',
     ),
     (
       'https://wan-zero-three.vercel.app/images/homepage/Slider3.png',
       'lighting-photography',
+      'إضاءة وتصوير',
+      'Lighting & photography',
     ),
   ];
 
@@ -326,7 +474,14 @@ class _HeroSliderState extends State<_HeroSlider> {
                         context.push('/categories/${slide.$2}/products'),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
-                      child: _NetImage(slide.$1, fit: BoxFit.cover),
+                      child: _NetImage(
+                        slide.$1,
+                        fit: BoxFit.cover,
+                        fallbackTitle:
+                            Localizations.localeOf(context).languageCode == 'ar'
+                            ? slide.$3
+                            : slide.$4,
+                      ),
                     ),
                   ),
                 ),
@@ -381,12 +536,10 @@ class _BrandStatement extends StatelessWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       padding: const EdgeInsets.all(AppSpacing.medium),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE0F2F1), Color(0xFFF0FAF9)],
-        ),
+      decoration: glassDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFBFE3DE)),
+        tint: const Color(0xFFD9EFEC),
+        strong: true,
       ),
       child: Column(
         children: [
@@ -409,12 +562,14 @@ class _BrandStatement extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          // كلام توضيحي: درجة صغيرة من الثيم (bodySmall) تحت العنوان.
           Text(
             isArabic
                 ? 'إكسسوارات الموبايلات من الصين والإمارات.'
                 : 'Mobile accessories from China and the UAE.',
-            style: Theme.of(context).textTheme.bodyMedium
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppColors.secondaryText),
           ),
         ],
@@ -460,11 +615,7 @@ class _CategoryGrid extends StatelessWidget {
         horizontal: AppSpacing.small,
         vertical: AppSpacing.medium,
       ),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: glassDecoration(borderRadius: BorderRadius.circular(24)),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -488,9 +639,10 @@ class _CategoryGrid extends StatelessWidget {
                 Container(
                   width: 50,
                   height: 50,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF1F4F6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.55),
                     shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.glassBorder),
                   ),
                   child: Icon(icon, color: AppColors.primaryText, size: 26),
                 ),
@@ -531,6 +683,7 @@ class _Partners extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
+        const SizedBox(height: 4),
         Text(
           'Selected brands',
           style: Theme.of(context).textTheme.bodySmall
@@ -548,10 +701,8 @@ class _Partners extends StatelessWidget {
             itemBuilder: (context, index) => Container(
               width: 132,
               padding: const EdgeInsets.all(AppSpacing.small),
-              decoration: BoxDecoration(
-                color: AppColors.card,
+              decoration: glassDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.cardBorder),
               ),
               child: _NetImage(_logos[index], fit: BoxFit.contain),
             ),

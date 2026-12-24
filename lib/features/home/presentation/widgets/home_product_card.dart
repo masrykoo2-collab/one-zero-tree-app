@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../design_system/components/glass_surface.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
@@ -32,7 +33,9 @@ class HomeProductCard extends StatelessWidget {
       onPressed: onTap,
       semanticLabel: product.nameFor(locale),
       borderRadius: AppRadii.cardBorderRadius,
-      child: Card(
+      // Glass material without blur (cards repeat in scrolling rows).
+      child: Container(
+        decoration: glassDecoration(),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.small),

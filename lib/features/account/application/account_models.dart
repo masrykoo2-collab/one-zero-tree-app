@@ -67,6 +67,7 @@ const List<String> orderStatusStages = [
   'confirmed',
   'preparing',
   'shipped',
+  'out_for_delivery',
   'delivered',
 ];
 

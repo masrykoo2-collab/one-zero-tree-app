@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/app_strings.dart';
-import '../../design_system/tokens/app_colors.dart';
+import '../../design_system/components/glass_surface.dart';
 import '../../design_system/tokens/app_radii.dart';
 import '../../design_system/tokens/app_spacing.dart';
 
@@ -27,11 +27,7 @@ class AppSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadii.inputBorderRadius,
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+      decoration: glassDecoration(borderRadius: AppRadii.inputBorderRadius),
       child: TextField(
         controller: controller,
         autofocus: autofocus,

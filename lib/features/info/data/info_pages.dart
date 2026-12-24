@@ -42,13 +42,13 @@ const infoPages = <String, InfoPageContent>{
         "نوفر خدمة شحن سريعة وموثوقة تغطي جميع محافظات جمهورية مصر العربية.",
     introEn: "Fast, reliable delivery covering all governorates across Egypt.",
     detailsAr: [
-      "مدة التوصيل: خلال يومين (2 يوم عمل) داخل القاهرة والجيزة، وخلال 4 أيام عمل لباقي المحافظات.",
-      "تختلف قيمة الشحن حسب المحافظة ومنطقة التوصيل، ويتم تحويل قيمة الشحن مسبقاً لتأكيد الأوردر.",
+      "مصاريف الشحن حسب المحافظة والمنطقة، وتظهر في إتمام الطلب عند اختيار المحافظة والمنطقة قبل تأكيد الطلب، مع مدة التسليم لو متاحة.",
+      "مدة التسليم المتوقعة من 48 ساعة إلى 4 أيام حسب المحافظة والمنطقة، وبتظهر مع السعر في إتمام الطلب.",
       "الشحن مجاني بالكامل في حالة وجود عيب صناعة في المنتج عند الاستبدال.",
     ],
     detailsEn: [
-      "Delivery time: 2 business days in Cairo & Giza, and 4 business days for all other governorates.",
-      "Shipping fees vary by location, and the shipping fee is transferred in advance to confirm the order.",
+      "Shipping fees depend on the governorate and area, are shown at checkout when you choose your governorate and area before confirming the order, with the delivery time when available.",
+      "Expected delivery ranges from 48 hours to 4 days depending on the governorate and area, and is shown with the fee at checkout.",
       "Shipping is completely free when replacing a product with a manufacturing defect.",
     ],
   ),

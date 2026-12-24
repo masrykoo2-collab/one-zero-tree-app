@@ -77,7 +77,6 @@ class AppStrings {
   String get quantity => _text('الكمية', 'Quantity');
   String get subtotal => _text('المجموع الفرعي', 'Subtotal');
   String get delivery => _text('الشحن', 'Shipping');
-  String get freeShipping => _text('مجاني', 'Free');
   String get signOut => _text('تسجيل الخروج', 'Sign out');
   String get similarProducts => _text('منتجات مشابهة', 'Similar products');
   String get askWhatsapp => _text('استفسر على واتساب', 'Ask on WhatsApp');
@@ -93,8 +92,22 @@ class AppStrings {
   String get contactDetails => _text('بيانات التواصل', 'Contact details');
   String get fullName => _text('الاسم بالكامل', 'Full name');
   String get phoneNumber => _text('رقم الهاتف', 'Phone number');
+  String get governorate => _text('المحافظة', 'Governorate');
+  String get area => _text('المنطقة', 'Area');
+  String get chooseGovernorate => _text('اختار المحافظة', 'Choose governorate');
+  String get chooseArea => _text('اختار المنطقة', 'Choose area');
   String get address => _text('العنوان', 'Address');
-  String get notes => _text('ملاحظات اختيارية', 'Optional notes');
+  String get detailedAddress => _text('العنوان بالتفصيل', 'Detailed address');
+  String get detailedAddressHint =>
+      _text('شارع، عمارة، شقة، دور', 'Street, building, flat, floor');
+  String get notes =>
+      _text('ملحوظة للمندوب (اختياري)', 'Courier note (optional)');
+  String get courierNoteHint => _text(
+    'مثال: كلمني قبل ما توصل، أو رقم تاني للتواصل',
+    'Example: call before arriving, or another contact number',
+  );
+  String get saveAsDefaultAddress =>
+      _text('حفظ العنوان ده كعنوان افتراضي', 'Save this as my default address');
   String get sendOrder =>
       _text('إرسال الطلب عبر واتساب', 'Send order on WhatsApp');
   String get requiredField =>
@@ -135,7 +148,9 @@ class AppStrings {
   String get orderReceived => _text('تم استلام الطلب', 'Order received');
   String get orderConfirmed => _text('تم التأكيد', 'Confirmed');
   String get orderPreparing => _text('جاري التجهيز', 'Preparing');
-  String get orderOutForDelivery => _text('خرج للتوصيل', 'Out for delivery');
+  String get orderWithCarrier =>
+      _text('في شركة الشحن', 'With the shipping company');
+  String get orderOutForDelivery => _text('في الطريق إليك', 'Out for delivery');
   String get orderDelivered => _text('تم التوصيل', 'Delivered');
   String get guestTitle => _text('مرحبًا بك', 'Welcome');
   String get guestDescription => _text(
@@ -146,6 +161,22 @@ class AppStrings {
   String get googleSignInUnavailable =>
       _text('الدخول بحساب Google', 'Sign in with Google');
   String get myOrders => _text('طلباتي', 'My orders');
+  String get walletTitle => _text('محفظتي', 'My wallet');
+  String get walletBalance => _text('رصيد المحفظة', 'Wallet balance');
+  String get walletAddBalance => _text('إضافة رصيد', 'Add balance');
+  String get walletCodeLabel => _text('كود إضافة الرصيد', 'Balance code');
+  String get walletCodeHint =>
+      _text('اكتب الكود (6 خانات)', 'Enter the code (6 characters)');
+  String get walletTransactions => _text('آخر الحركات', 'Recent activity');
+  String get walletNoTransactions =>
+      _text('لسه مفيش حركات في محفظتك.', 'No wallet activity yet.');
+  String get walletUnavailable =>
+      _text('المحفظة لسه مش متاحة دلوقتي.', 'The wallet is not available yet.');
+  String get walletUseBalance =>
+      _text('استخدام رصيد المحفظة', 'Use wallet balance');
+  String get walletDiscount => _text('خصم المحفظة', 'Wallet discount');
+  String get walletTotalAfterDiscount =>
+      _text('الإجمالي بعد خصم المحفظة', 'Total after wallet discount');
   String get favorites => _text('المفضلة', 'Favorites');
   String get language => _text('اللغة', 'Language');
   String get arabic => _text('العربية', 'Arabic');

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/config/app_config.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
@@ -17,13 +16,8 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 
-/// قاعدة الشحن في الموقع: 75 ج.م، ومجاني من 3000 ج.م بالظبط.
-const int shippingFeeEgp = AppConfig.shippingFeeEgp;
-const int freeShippingThresholdEgp = AppConfig.freeShippingFromEgp;
-
-int shippingForSubtotal(int subtotal) =>
-    subtotal >= freeShippingThresholdEgp ? 0 : shippingFeeEgp;
-
+/// أسعار الشحن RN Express حسب المحافظة/المنطقة في AppConfig،
+/// وبتظهر في إتمام الطلب. مفيش شحن مجاني مهما كان الإجمالي.
 String moneyText(BuildContext context, int amount) {
   final strings = AppStrings.of(context);
   final number = NumberFormat.decimalPattern(
@@ -40,8 +34,6 @@ class CartScreen extends ConsumerWidget {
     final strings = AppStrings.of(context);
     final lines = ref.watch(cartProvider);
     final subtotal = ref.watch(cartTotalProvider);
-    final shipping = shippingForSubtotal(subtotal);
-    final grandTotal = subtotal + shipping;
 
     return Column(
       children: [
@@ -73,7 +65,7 @@ class CartScreen extends ConsumerWidget {
                   AppSpacing.large,
                 ),
                 children: [
-                  _FreeShippingBanner(subtotal: subtotal),
+                  const _ShippingBanner(),
                   const SizedBox(height: AppSpacing.small),
                   for (final line in lines) ...[
                     _CartLineCard(
@@ -88,8 +80,6 @@ class CartScreen extends ConsumerWidget {
                   ],
                   _CartSummary(
                     subtotal: subtotal,
-                    shipping: shipping,
-                    grandTotal: grandTotal,
                     onCheckout: () => context.push('/checkout'),
                   ),
                 ],
@@ -138,18 +128,12 @@ class CartScreen extends ConsumerWidget {
   }
 }
 
-class _FreeShippingBanner extends StatelessWidget {
-  const _FreeShippingBanner({required this.subtotal});
-
-  final int subtotal;
+class _ShippingBanner extends StatelessWidget {
+  const _ShippingBanner();
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final remaining = freeShippingThresholdEgp - subtotal;
-    final reached = remaining <= 0;
-    final progress = (subtotal / freeShippingThresholdEgp).clamp(0.0, 1.0);
-
     return Container(
       padding: const EdgeInsets.all(AppSpacing.medium),
       decoration: BoxDecoration(
@@ -157,51 +141,38 @@ class _FreeShippingBanner extends StatelessWidget {
         borderRadius: AppRadii.cardBorderRadius,
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                reached ? Icons.local_shipping : Icons.local_shipping_outlined,
-                color: AppColors.primary,
-                size: 22,
-              ),
-              const SizedBox(width: AppSpacing.xSmall),
-              Expanded(
-                child: Text(
-                  reached
-                      ? (strings.isArabic
-                            ? 'مبروك! الشحن مجاني لطلبك'
-                            : 'You got free shipping')
-                      : (strings.isArabic
-                            ? 'باقي ${moneyText(context, remaining)} على الشحن المجاني'
-                            : '${moneyText(context, remaining)} away from free shipping'),
+          const Icon(
+            Icons.local_shipping_outlined,
+            color: AppColors.primary,
+            size: 22,
+          ),
+          const SizedBox(width: AppSpacing.xSmall),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  strings.isArabic
+                      ? 'مصاريف الشحن حسب المحافظة والمنطقة'
+                      : 'Shipping fee by governorate and area',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.primaryHover,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.small),
-          ClipRRect(
-            borderRadius: AppRadii.pillBorderRadius,
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              backgroundColor: AppColors.cardBorder,
-              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+                const SizedBox(height: AppSpacing.xSmall / 2),
+                Text(
+                  strings.isArabic
+                      ? 'هتظهر في إتمام الطلب عند اختيار المحافظة والمنطقة، مع مدة التسليم لو متاحة.'
+                      : 'It will appear at checkout when you choose your governorate and area, with the delivery time when available.',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.secondaryText),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xSmall),
-          Text(
-            strings.isArabic
-                ? 'الشحن ${moneyText(context, shippingFeeEgp)} ومجاني للطلبات من ${moneyText(context, freeShippingThresholdEgp)}'
-                : 'Shipping is ${moneyText(context, shippingFeeEgp)}, free on orders from ${moneyText(context, freeShippingThresholdEgp)}',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.secondaryText),
           ),
         ],
       ),
@@ -210,16 +181,9 @@ class _FreeShippingBanner extends StatelessWidget {
 }
 
 class _CartSummary extends StatelessWidget {
-  const _CartSummary({
-    required this.subtotal,
-    required this.shipping,
-    required this.grandTotal,
-    required this.onCheckout,
-  });
+  const _CartSummary({required this.subtotal, required this.onCheckout});
 
   final int subtotal;
-  final int shipping;
-  final int grandTotal;
   final VoidCallback onCheckout;
 
   @override
@@ -243,15 +207,16 @@ class _CartSummary extends StatelessWidget {
             const SizedBox(height: AppSpacing.xSmall),
             _SummaryRow(
               label: strings.isArabic ? 'الشحن' : 'Shipping',
-              value: shipping == 0
-                  ? (strings.isArabic ? 'مجاني' : 'Free')
-                  : moneyText(context, shipping),
-              valueColor: shipping == 0 ? AppColors.primary : null,
+              value: strings.isArabic
+                  ? 'يُحسب في إتمام الطلب'
+                  : 'Calculated at checkout',
             ),
             const Divider(height: AppSpacing.large),
             _SummaryRow(
-              label: strings.isArabic ? 'الإجمالي' : 'Total',
-              value: moneyText(context, grandTotal),
+              label: strings.isArabic
+                  ? 'الإجمالي قبل الشحن'
+                  : 'Total before shipping',
+              value: moneyText(context, subtotal),
               emphasized: true,
             ),
             const SizedBox(height: AppSpacing.medium),
@@ -456,13 +421,11 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasized = false,
-    this.valueColor,
   });
 
   final String label;
   final String value;
   final bool emphasized;
-  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -477,12 +440,8 @@ class _SummaryRow extends StatelessWidget {
             value,
             textAlign: TextAlign.end,
             style: style?.copyWith(
-              color:
-                  valueColor ??
-                  (emphasized ? AppColors.primary : AppColors.primaryText),
-              fontWeight: emphasized || valueColor != null
-                  ? FontWeight.w700
-                  : null,
+              color: emphasized ? AppColors.primary : AppColors.primaryText,
+              fontWeight: emphasized ? FontWeight.w700 : null,
             ),
           ),
         ),

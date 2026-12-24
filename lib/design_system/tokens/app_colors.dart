@@ -19,6 +19,15 @@ abstract final class AppColors {
   static const Color outline = cardBorder;
   static const Color error = Color(0xFFB3261E);
 
+  // Glassmorphism material (visual only, brand colours unchanged):
+  // translucent white fills, a light teal-grey shiny edge and a calm
+  // brand-tinted background gradient for the glass to sit on.
+  static const Color glassFill = Color(0xADFFFFFF);
+  static const Color glassFillStrong = Color(0xD1FFFFFF);
+  static const Color glassBorder = Color(0xBFD7E4E0);
+  static const Color glassBackgroundTop = Color(0xFFF6FAF9);
+  static const Color glassBackgroundMid = Color(0xFFEBF3F1);
+
   static final ColorScheme lightScheme =
       ColorScheme.fromSeed(
         seedColor: primary,
