@@ -8,6 +8,7 @@ import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
+import '../../../../features/notifications/notification_service.dart';
 import '../../../../features/products/application/catalog_providers.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 import '../widgets/home_empty_state.dart';
@@ -25,6 +26,68 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _notifications = NotificationService();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _askNotificationsOnFirstOpen();
+    });
+  }
+
+  Future<void> _askNotificationsOnFirstOpen() async {
+    if (!await _notifications.shouldAskOnFirstOpen() || !mounted) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final enable = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_outlined),
+        title: Text(isArabic ? 'فعّل الإشعارات' : 'Enable notifications'),
+        content: Text(
+          isArabic
+              ? 'هنبعتلك العروض وحالة طلبك أول بأول. تقدر تقفلها في أي وقت من إعدادات الموبايل.'
+              : 'Get offers and order updates. You can turn them off anytime in phone settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(isArabic ? 'مش دلوقتي' : 'Not now'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('enable-notifications'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(isArabic ? 'تفعيل الإشعارات' : 'Enable'),
+          ),
+        ],
+      ),
+    );
+    if (enable != true) {
+      await _notifications.markAsked();
+      return;
+    }
+    final result = await _notifications.requestAndRegister();
+    if (!mounted) return;
+    final message = switch (result.status) {
+      NotificationSetupStatus.grantedAndRegistered =>
+        isArabic ? 'الإشعارات اتفعّلت والجهاز اتسجل' : 'Notifications enabled',
+      NotificationSetupStatus.grantedLocalOnly =>
+        isArabic
+            ? 'الإشعارات اتفعّلت، وتسجيل الجهاز هيكمل قريب'
+            : 'Notifications enabled; device registration will finish soon',
+      NotificationSetupStatus.denied =>
+        isArabic
+            ? 'الإشعارات مقفولة من إعدادات الموبايل'
+            : 'Notifications are off',
+      _ =>
+        isArabic
+            ? 'الإشعارات لسه بتتجهز، هنفعّلها في تحديث قريب'
+            : 'Notifications are being prepared',
+    };
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);

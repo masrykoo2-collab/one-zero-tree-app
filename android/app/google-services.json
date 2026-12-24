@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "354619215178",
+    "project_id": "gen-lang-client-0672803559",
+    "storage_bucket": "gen-lang-client-0672803559.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:354619215178:android:b23fc37952c766dc5d45b3",
+        "android_client_info": {
+          "package_name": "com.onezerothree.one_zero_three_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "354619215178-7bjvb129bu8nn4j0a1a5e53in5v78pl1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARVV7zyhmU54ZyYT5H3KeL8g5PI8J9RpQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "354619215178-7bjvb129bu8nn4j0a1a5e53in5v78pl1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

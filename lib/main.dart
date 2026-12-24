@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'core/config/app_config.dart';
+import 'features/notifications/notification_service.dart';
 import 'features/products/application/catalog_providers.dart';
 import 'features/products/data/repositories/supabase_catalog_repository.dart';
 
@@ -26,6 +28,7 @@ Future<void> main() async {
       child: const OneZeroThreeApp(),
     ),
   );
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   unawaited(_loadCatalog(container));
 }
 
