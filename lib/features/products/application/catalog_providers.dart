@@ -7,11 +7,17 @@ import '../data/repositories/supabase_catalog_repository.dart';
 import '../domain/entities/product.dart';
 import '../../offers/used_iphones.dart';
 
-/// Real catalog loaded at startup from the website's Supabase project.
-/// Overridden in main() with the loaded data.
-final catalogDataProvider = Provider<CatalogData>(
+/// Real catalog loaded in the background at startup from the
+/// website's Supabase project, so the first frame never waits for it.
+final catalogStateProvider = StateProvider<CatalogData>(
   (ref) => const CatalogData.empty(),
 );
+
+final catalogDataProvider = Provider<CatalogData>(
+  (ref) => ref.watch(catalogStateProvider),
+);
+
+final catalogLoadingProvider = StateProvider<bool>((ref) => false);
 
 /// Live stock/price overrides refreshed from the public variants view,
 /// so dashboard quantity changes appear without restarting the app.

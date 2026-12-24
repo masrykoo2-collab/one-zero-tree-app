@@ -495,12 +495,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    for (final slug in [
-      'earbuds',
-      'smart-watches',
-      'creator-gear',
-      'phone-cases',
-    ]) {
+    for (final slug in ['earbuds', 'smart-watches', 'creator-gear']) {
       container.read(appRouterProvider).go('/offers/$slug');
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(milliseconds: 600));
@@ -511,6 +506,12 @@ void main() {
       );
       expect(find.text('قريبًا'), findsOneWidget);
     }
+    container.read(appRouterProvider).go('/offers/phone-cases');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('عروض الآيفونات كسر زيرو'), findsOneWidget);
+    expect(find.text('عليها ضريبة'), findsOneWidget);
+    expect(find.text('بدون ضريبة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

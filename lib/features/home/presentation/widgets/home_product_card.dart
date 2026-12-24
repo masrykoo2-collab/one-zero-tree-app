@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/localization/app_strings.dart';
 import '../../../../design_system/components/glass_surface.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/products/domain/entities/product.dart';
 import '../../../../shared/widgets/app_image.dart';
+import '../../../../shared/widgets/add_to_cart_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/product_price.dart';
 import '../../../../shared/widgets/stock_badge.dart';
@@ -26,7 +26,6 @@ class HomeProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final strings = AppStrings.of(context);
 
     return AppPressable(
       key: ValueKey<String>('home-product-${product.id}'),
@@ -70,37 +69,10 @@ class HomeProductCard extends StatelessWidget {
                 children: [
                   Expanded(child: StockBadge(inStock: product.inStock)),
                   const SizedBox(width: AppSpacing.xSmall),
-                  AppPressable(
+                  AddToCartButton(
                     key: ValueKey<String>('home-add-${product.id}'),
                     enabled: product.inStock,
-                    onPressed: product.inStock ? onAdd : null,
-                    semanticLabel: strings.addToCart,
-                    borderRadius: AppRadii.buttonBorderRadius,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.small,
-                      ),
-                      decoration: BoxDecoration(
-                        color: product.inStock
-                            ? AppColors.primary
-                            : AppColors.background,
-                        borderRadius: AppRadii.buttonBorderRadius,
-                        border: product.inStock
-                            ? null
-                            : Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Icon(
-                        Icons.add_shopping_cart_outlined,
-                        color: product.inStock
-                            ? AppColors.onPrimary
-                            : AppColors.secondaryText,
-                        size: 20,
-                      ),
-                    ),
+                    onAdd: onAdd,
                   ),
                 ],
               ),

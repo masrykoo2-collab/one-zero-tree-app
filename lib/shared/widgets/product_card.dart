@@ -7,7 +7,7 @@ import '../../design_system/tokens/app_radii.dart';
 import '../../design_system/tokens/app_spacing.dart';
 import '../../features/products/domain/entities/product.dart';
 import 'app_image.dart';
-import 'flow_button.dart';
+import 'add_to_cart_button.dart';
 import 'product_price.dart';
 import 'stock_badge.dart';
 
@@ -113,15 +113,12 @@ class ProductCard extends StatelessWidget {
                   StockBadge(inStock: product.inStock),
                 ],
                 const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  child: FlowButton(
-                    label: product.inStock
-                        ? strings.addToCart
-                        : strings.outOfStock,
-                    icon: Icons.add_shopping_cart_outlined,
-                    height: 44,
-                    onPressed: product.inStock ? onAdd : null,
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AddToCartButton(
+                    key: ValueKey<String>('add-${product.id}'),
+                    enabled: product.inStock,
+                    onAdd: onAdd,
                   ),
                 ),
               ],

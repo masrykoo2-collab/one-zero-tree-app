@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../products/application/catalog_providers.dart';
+import '../../offers/used_iphones.dart';
 import '../../products/domain/entities/product.dart';
 import '../domain/entities/cart_line.dart';
 
@@ -24,10 +25,17 @@ final cartTotalProvider = Provider<int>(
 class CartController extends Notifier<List<CartLine>> {
   static const _storageKey = 'cart_v1';
   bool _userChangedState = false;
+  bool _restoreStarted = false;
 
   @override
   List<CartLine> build() {
-    unawaited(_restore(ref.read(productsProvider)));
+    // الكتالوج بيتحمّل في الخلفية بعد أول فريم؛ استرجع السلة
+    // أول ما يوصل بدل ما تضيع لو التطبيق فتح قبل اكتماله.
+    ref.listen(productsProvider, (previous, next) {
+      if (next.isNotEmpty) unawaited(_restore(next));
+    });
+    final products = ref.read(productsProvider);
+    if (products.isNotEmpty) unawaited(_restore(products));
     return const [];
   }
 
@@ -116,7 +124,10 @@ class CartController extends Notifier<List<CartLine>> {
     );
   }
 
-  Future<void> _restore(List<Product> products) async {
+  Future<void> _restore(List<Product> catalogProducts) async {
+    if (_restoreStarted) return;
+    _restoreStarted = true;
+    final products = [...catalogProducts, ...usedIphoneProducts];
     final preferences = await SharedPreferences.getInstance();
     final serialized = preferences.getString(_storageKey);
     if (serialized == null) return;

@@ -32,9 +32,22 @@ class OfferPageScreen extends ConsumerStatefulWidget {
   ConsumerState<OfferPageScreen> createState() => _OfferPageScreenState();
 }
 
+enum _TaxFilter { all, taxed, exempt }
+
 class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
   List<String> _productSlugs = const [];
   bool _loaded = false;
+  _TaxFilter _taxFilter = _TaxFilter.all;
+
+  bool _matchesTaxFilter(Product product) {
+    if (_taxFilter == _TaxFilter.all) return true;
+    String? tax;
+    for (final spec in product.specifications) {
+      if (spec.labelAr.trim() == 'الضريبة') tax = spec.valueAr.trim();
+    }
+    final hasTax = tax != null && tax.startsWith('عليه ضريبة');
+    return _taxFilter == _TaxFilter.taxed ? hasTax : !hasTax;
+  }
 
   @override
   void initState() {
@@ -66,11 +79,14 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final title = promoBannerTitles[widget.slug];
     final byId = {for (final p in ref.watch(productsProvider)) p.id: p};
+    final usedIds = {for (final p in usedIphoneProducts) p.id};
     final products = widget.slug == 'phone-cases'
-        ? usedIphoneProducts
+        ? usedIphoneProducts.where(_matchesTaxFilter).toList(growable: false)
         : <Product>[
             for (final slug in _productSlugs)
-              if (byId[slug] != null) byId[slug]!,
+              // الآيفونات المستعملة لصفحتها بس، حتى لو اتسجلت
+              // بالغلط تحت بانر تاني في قاعدة البيانات.
+              if (!usedIds.contains(slug) && byId[slug] != null) byId[slug]!,
           ];
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -87,6 +103,40 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
+          if (widget.slug == 'phone-cases') ...[
+            const SizedBox(height: AppSpacing.medium),
+            Wrap(
+              spacing: AppSpacing.xSmall,
+              runSpacing: AppSpacing.xSmall,
+              children: [
+                for (final (filter, labelAr, labelEn) in const [
+                  (_TaxFilter.all, 'الكل', 'All'),
+                  (_TaxFilter.taxed, 'عليها ضريبة', 'With tax'),
+                  (_TaxFilter.exempt, 'بدون ضريبة', 'Without tax'),
+                ])
+                  ChoiceChip(
+                    label: Text(isAr ? labelAr : labelEn),
+                    selected: _taxFilter == filter,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _taxFilter = filter),
+                    selectedColor: AppColors.primary.withValues(alpha: 0.14),
+                    side: BorderSide(
+                      color: _taxFilter == filter
+                          ? AppColors.primary
+                          : AppColors.cardBorder,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _taxFilter == filter
+                          ? AppColors.primary
+                          : AppColors.primaryText,
+                      fontWeight: _taxFilter == filter
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.large),
           if (!_loaded && widget.slug != 'phone-cases')
             const Center(child: CircularProgressIndicator())

@@ -117,7 +117,15 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         .where((item) => item.id != product.id)
         .take(10)
         .toList(growable: false);
-    final description = product.descriptionFor(locale).trim();
+    final isUsedIphone = product.id.startsWith('used-');
+    final rawDescription = product.descriptionFor(locale);
+    final description =
+        (isUsedIphone
+                ? rawDescription
+                      .replaceAll('جهاز واحد فقط.', '')
+                      .replaceAll('جهاز واحد فقط', '')
+                : rawDescription)
+            .trim();
     final textTheme = Theme.of(context).textTheme;
     final selectableVariants = product.selectableVariants;
     final selectedVariant = _selectedVariant(product);
@@ -199,7 +207,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           ),
                         ),
                       ),
-                      if (selectableVariants.isNotEmpty) ...[
+                      if (isUsedIphone) ...[
+                        const SizedBox(height: AppSpacing.medium),
+                        _UsedIphoneSummary(product: product),
+                      ] else if (selectableVariants.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.medium),
                         Text(
                           strings.isArabic
@@ -340,6 +351,64 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// ملخص جهاز الآيفون المستعمل مكان اختيار المقاس/اللون:
+/// المساحة، نسبة البطارية، ومعاه علبة ولا لأ — من مواصفات الجهاز نفسه.
+class _UsedIphoneSummary extends StatelessWidget {
+  const _UsedIphoneSummary({required this.product});
+
+  final Product product;
+
+  String? _spec(String label) {
+    for (final spec in product.specifications) {
+      if (spec.labelAr.trim() == label) return spec.valueAr.trim();
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final storage = _spec('المساحة');
+    final battery = _spec('نسبة البطارية');
+    final box = _spec('العلبة');
+    final storageLabel = storage == null
+        ? null
+        : storage.contains('جيجا')
+        ? '${storage.replaceAll(RegExp(r'[^0-9]'), '')}GB'
+        : storage;
+    final labels = <String>[
+      if (storageLabel != null && storageLabel.isNotEmpty) storageLabel,
+      if (battery != null && battery.isNotEmpty) 'بطارية $battery',
+      if (box != null && box.isNotEmpty) box,
+    ];
+    if (labels.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: AppSpacing.xSmall,
+      runSpacing: AppSpacing.xSmall,
+      children: [
+        for (final label in labels)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.small,
+              vertical: AppSpacing.xSmall,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.10),
+              border: Border.all(color: AppColors.primary),
+              borderRadius: AppRadii.pillBorderRadius,
+            ),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -517,11 +586,16 @@ class _SpecificationsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
+    final specifications = product.id.startsWith('used-')
+        ? product.specifications
+              .where((spec) => spec.labelAr.trim() != 'الكمية')
+              .toList(growable: false)
+        : product.specifications;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          for (var index = 0; index < product.specifications.length; index++)
+          for (var index = 0; index < specifications.length; index++)
             Column(
               children: [
                 if (index > 0) const Divider(height: 1),
@@ -535,7 +609,7 @@ class _SpecificationsCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          product.specifications[index].labelFor(locale),
+                          specifications[index].labelFor(locale),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: AppColors.secondaryText),
                         ),
@@ -543,7 +617,7 @@ class _SpecificationsCard extends StatelessWidget {
                       const SizedBox(width: AppSpacing.small),
                       Flexible(
                         child: Text(
-                          product.specifications[index].valueFor(locale),
+                          specifications[index].valueFor(locale),
                           textAlign: TextAlign.end,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),

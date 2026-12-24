@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,22 +12,34 @@ import 'features/products/data/repositories/supabase_catalog_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  CatalogData catalog = const CatalogData.empty();
-  try {
-    await Supabase.initialize(
-      url: AppConfig.supabaseUrl,
-      publishableKey: AppConfig.supabasePublishableKey,
-    );
-    catalog = await loadCatalogFromSupabase(Supabase.instance.client)
-        .timeout(const Duration(seconds: 30));
-  } catch (error) {
-    catalog = CatalogData.empty(loadError: '$error');
-  }
+  await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabasePublishableKey,
+  );
 
+  final container = ProviderContainer();
+  // اعرض Splash والواجهة فورًا، وحمّل الكتالوج الكبير بالتوازي
+  // بدل ما فتح التطبيق يستنى كل جداول Supabase قبل أول فريم.
   runApp(
-    ProviderScope(
-      overrides: [catalogDataProvider.overrideWithValue(catalog)],
+    UncontrolledProviderScope(
+      container: container,
       child: const OneZeroThreeApp(),
     ),
   );
+  unawaited(_loadCatalog(container));
+}
+
+Future<void> _loadCatalog(ProviderContainer container) async {
+  container.read(catalogLoadingProvider.notifier).state = true;
+  try {
+    container.read(catalogStateProvider.notifier).state =
+        await loadCatalogFromSupabase(Supabase.instance.client)
+            .timeout(const Duration(seconds: 30));
+  } catch (error) {
+    container.read(catalogStateProvider.notifier).state = CatalogData.empty(
+      loadError: '$error',
+    );
+  } finally {
+    container.read(catalogLoadingProvider.notifier).state = false;
+  }
 }

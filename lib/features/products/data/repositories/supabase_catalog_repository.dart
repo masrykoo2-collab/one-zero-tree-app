@@ -57,30 +57,71 @@ Future<List<Map<String, dynamic>>> _fetchAll(
   String? orderBy,
 }) async {
   const pageSize = 1000;
+  // صفحات الجدول الكبير (صور المنتجات 13 ألف+) بتتحمّل دفعات
+  // متوازية بدل صفحة ورا صفحة، مع الحفاظ على نفس الترتيب.
+  const pagesPerBatch = 8;
   final rows = <Map<String, dynamic>>[];
-  for (var from = 0; ; from += pageSize) {
-    final base = client.from(table).select(columns);
-    final ordered = orderBy == null ? base : base.order(orderBy);
-    final page = await ordered.range(from, from + pageSize - 1);
-    rows.addAll(page.cast<Map<String, dynamic>>());
-    if (page.length < pageSize) break;
+  for (var batchStart = 0; ; batchStart += pageSize * pagesPerBatch) {
+    final pages = await Future.wait([
+      for (var i = 0; i < pagesPerBatch; i++)
+        () async {
+          final from = batchStart + i * pageSize;
+          final base = client.from(table).select(columns);
+          final ordered = orderBy == null ? base : base.order(orderBy);
+          final page = await ordered.range(from, from + pageSize - 1);
+          return page.cast<Map<String, dynamic>>();
+        }(),
+    ]);
+    var complete = false;
+    for (final page in pages) {
+      rows.addAll(page);
+      if (page.length < pageSize) {
+        complete = true;
+        break;
+      }
+    }
+    if (complete) break;
   }
   return rows;
 }
 
 Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
-  final categoryRows = await _fetchAll(
-    client,
-    'categories',
-    'slug,name_ar,name_en,image_url,coming_soon,sort_order',
-    orderBy: 'sort_order,slug',
-  );
-  final brandRows = await _fetchAll(
-    client,
-    'brands',
-    'slug,name_ar,name_en',
-    orderBy: 'slug',
-  );
+  final tableRows = await Future.wait([
+    _fetchAll(
+      client,
+      'categories',
+      'slug,name_ar,name_en,image_url,coming_soon,sort_order',
+      orderBy: 'sort_order,slug',
+    ),
+    _fetchAll(client, 'brands', 'slug,name_ar,name_en', orderBy: 'slug'),
+    _fetchAll(
+      client,
+      'products',
+      'id,slug,category_slug,brand_slug,name_ar,name_en,'
+          'short_description_ar,short_description_en,long_description_ar,'
+          'long_description_en,price,featured,is_best_seller,is_new,'
+          'youtube_video_url,video_cover_mobile_url,review_cover_image_url,sort_order',
+      orderBy: 'sort_order,id',
+    ),
+    _fetchAll(
+      client,
+      'public_product_variants',
+      'variant_id,product_id,label_ar,label_en,price_egp,in_stock,sku,'
+          'sort_order,color_hex',
+      orderBy: 'product_id,sort_order',
+    ),
+    _fetchAll(
+      client,
+      'product_images',
+      'product_id,url,is_primary,sort_order',
+      orderBy: 'product_id,sort_order',
+    ),
+  ]);
+  final categoryRows = tableRows[0];
+  final brandRows = tableRows[1];
+  final productRows = tableRows[2];
+  final variantRows = tableRows[3];
+  final imageRows = tableRows[4];
   final brandNames = {
     for (final b in brandRows)
       b['slug'] as String: (
@@ -88,22 +129,6 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
         en: (b['name_en'] as String?) ?? (b['slug'] as String),
       ),
   };
-  final productRows = await _fetchAll(
-    client,
-    'products',
-    'id,slug,category_slug,brand_slug,name_ar,name_en,'
-        'short_description_ar,short_description_en,long_description_ar,'
-        'long_description_en,price,featured,is_best_seller,is_new,'
-        'youtube_video_url,video_cover_mobile_url,review_cover_image_url,sort_order',
-    orderBy: 'sort_order,id',
-  );
-  final variantRows = await _fetchAll(
-    client,
-    'public_product_variants',
-    'variant_id,product_id,label_ar,label_en,price_egp,in_stock,sku,'
-        'sort_order,color_hex',
-    orderBy: 'product_id,sort_order',
-  );
   final inStock = <String, bool>{};
   final variantPrice = <String, num>{};
   final variantsByProduct = <String, List<ProductVariant>>{};
@@ -125,12 +150,6 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
           ),
         );
   }
-  final imageRows = await _fetchAll(
-    client,
-    'product_images',
-    'product_id,url,is_primary,sort_order',
-    orderBy: 'product_id,sort_order',
-  );
   final images = <String, List<String>>{};
   final primary = <String, String>{};
   for (final row in imageRows) {

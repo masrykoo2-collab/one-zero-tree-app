@@ -30,6 +30,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final strings = AppStrings.of(context);
     final categories = ref.watch(categoriesProvider);
     final products = ref.watch(productsProvider);
+    final catalogLoading = ref.watch(catalogLoadingProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return ResponsiveContent(
@@ -76,7 +77,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.small),
-              if (categories.isEmpty)
+              if (categories.isEmpty && catalogLoading)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.large),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (categories.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.medium),
                   child: HomeEmptyState(
@@ -149,7 +155,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   actionKey: const ValueKey<String>('home-products-view-all'),
                 ),
               ),
-              if (products.isEmpty)
+              if (products.isEmpty && catalogLoading)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.large),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (products.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.medium),
                   child: HomeEmptyState(
@@ -605,6 +616,8 @@ class _CategoryGrid extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             onTap: () => categoryId == null
                 ? context.go('/categories')
+                : categoryId == 'phone-cases'
+                ? context.push('/offers/phone-cases')
                 : context.push('/categories/$categoryId/products'),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -693,7 +706,7 @@ class _OffersGrid extends StatelessWidget {
   static const _offers = [
     (
       'creator-gear',
-      'https://wan-zero-three.vercel.app/images/homepage/offer3.webp',
+      'https://wan-zero-three.vercel.app/images/homepage/offer1.webp',
     ),
     (
       'earbuds',
@@ -701,11 +714,11 @@ class _OffersGrid extends StatelessWidget {
     ),
     (
       'smart-watches',
-      'https://wan-zero-three.vercel.app/images/homepage/offer1.webp',
+      'https://wan-zero-three.vercel.app/images/homepage/offer4.webp',
     ),
     (
       'phone-cases',
-      'https://wan-zero-three.vercel.app/images/homepage/offer4.webp',
+      'https://wan-zero-three.vercel.app/images/homepage/offer3.webp',
     ),
   ];
 
