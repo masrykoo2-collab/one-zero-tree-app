@@ -208,11 +208,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               ),
                               if (isUsedIphone) _UsedIphoneBadges(product: product),
                               const SizedBox(width: AppSpacing.xSmall),
-                              StockBadge(inStock: displayInStock),
+                              if (displayInStock) StockBadge(inStock: true),
                             ],
                           ),
                         ),
                       ),
+                      if (!displayInStock) ...[
+                        const SizedBox(height: AppSpacing.small),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: StockBadge(inStock: false),
+                        ),
+                      ],
                       if (isUsedIphone) ...[
                         const SizedBox(height: AppSpacing.medium),
                         _UsedIphoneSummary(product: product),
@@ -484,7 +491,7 @@ class _ProductGalleryState extends State<_ProductGallery> {
           child: Stack(
             children: [
               AspectRatio(
-                aspectRatio: 1,
+                aspectRatio: 0.88,
                 child: PageView.builder(
                   controller: _controller,
                   itemCount: urls.length,
@@ -494,7 +501,7 @@ class _ProductGalleryState extends State<_ProductGallery> {
                     padding: const EdgeInsets.all(AppSpacing.small),
                     child: AppImage(
                       imageUrl: urls[index],
-                      aspectRatio: 1,
+                      aspectRatio: 0.88,
                       fit: BoxFit.contain,
                       icon: Icons.devices_other_outlined,
                     ),
