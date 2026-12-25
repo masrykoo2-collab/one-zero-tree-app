@@ -150,7 +150,7 @@ void main() {
     },
   );
 
-  testWidgets('empty features/specs blocks hidden, no placeholder', (
+  testWidgets('empty dashboard blocks show real defaults, no TEST', (
     tester,
   ) async {
     final catalog = _catalogWithBlocks(const [
@@ -163,16 +163,16 @@ void main() {
     // تمامًا: لا عناوين ولا صور ولا placeholder.
     expect(find.text('الوصف'), findsOneWidget);
     expect(find.byKey(const ValueKey('video-review-box')), findsOneWidget);
-    expect(find.text('المميزات'), findsNothing);
-    expect(find.text('المواصفات'), findsNothing);
+    expect(find.text('المميزات'), findsOneWidget);
+    expect(find.text('المواصفات'), findsWidgets);
     expect(find.text('TEST'), findsNothing);
     expect(
       find.byKey(const ValueKey('product-description-block-1')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(
       find.byKey(const ValueKey('product-description-block-2')),
-      findsNothing,
+      findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 15));
   });

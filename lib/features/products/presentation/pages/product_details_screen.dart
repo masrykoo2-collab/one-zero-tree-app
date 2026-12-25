@@ -131,18 +131,53 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final descriptionBlocks = ref.watch(
       productDescriptionBlocksProvider(product.id),
     );
-    // بلوك sort_order=1 هو «المميزات» وsort_order=2 هو «المواصفات»،
-    // تحت كفر/فيديو الشرح. الفاضي منهما ما بيظهرش خالص (لا عنوان
-    // ولا placeholder)، ومفيش أي محتوى افتراضي بديل.
-    ProductDescriptionBlock? blockForSortOrder(int sortOrder) {
-      for (final block in descriptionBlocks) {
-        if (block.sortOrder == sortOrder && !block.isEmpty) return block;
+    // كل منتج ظاهر له مميزات ومواصفات بتصميم: الافتراضي من وصف
+    // المنتج الحقيقي ومواصفاته وصوره (من غير اختراع)، ومحتوى
+    // الداشبورد (sort 1/2) يغطي الافتراضي حقل بحقل.
+    final fIdx = description.indexOf(RegExp(r'أهم المميزات|المميزات والمواصفات'));
+    final sIdx = description.indexOf('المواصفات', fIdx < 0 ? 0 : fIdx);
+    final basicDescription =
+        (fIdx > 0 ? description.substring(0, fIdx) : description).trim();
+    String clean(String t) => t
+        .replaceFirst(RegExp(r'^.*?المميزات( والمواصفات)?\s*:?\s*'), '')
+        .replaceFirst(RegExp(r'^المواصفات\s*:?\s*'), '')
+        .trim();
+    final parsedFeatures = fIdx >= 0
+        ? clean(description.substring(fIdx, sIdx > fIdx ? sIdx : null))
+        : '';
+    final parsedSpecs =
+        sIdx >= 0 ? clean(description.substring(sIdx)) : '';
+    final specText = product.specifications
+        .map((e) => '${e.labelFor(locale)}: ${e.valueFor(locale)}')
+        .join('\n');
+    String imgAt(int i) =>
+        imageUrls.isEmpty ? '' : imageUrls[i.clamp(0, imageUrls.length - 1)]!;
+    ProductDescriptionBlock merged(int sort, String text, String image) {
+      ProductDescriptionBlock? dash;
+      for (final b in descriptionBlocks) {
+        if (b.sortOrder == sort) dash = b;
       }
-      return null;
+      final dashText = dash?.bodyFor(locale) ?? '';
+      return ProductDescriptionBlock(
+        sortOrder: sort,
+        bodyAr: dashText.isNotEmpty ? dashText : text,
+        bodyEn: dashText.isNotEmpty ? dashText : text,
+        imageUrl: (dash?.hasImage ?? false) ? dash!.imageUrl : image,
+      );
     }
 
-    final featuresBlock = blockForSortOrder(1);
-    final specificationsBlock = blockForSortOrder(2);
+    final featuresBlock = merged(
+      1,
+      parsedFeatures.isNotEmpty ? parsedFeatures : basicDescription,
+      imgAt(1),
+    );
+    final specificationsBlock = merged(
+      2,
+      parsedSpecs.isNotEmpty
+          ? parsedSpecs
+          : (specText.isNotEmpty ? specText : product.nameFor(locale)),
+      imgAt(2),
+    );
     final selectableVariants = product.selectableVariants;
     final selectedVariant = _selectedVariant(product);
     final displayPrice = selectedVariant?.price ?? product.price;
@@ -282,12 +317,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           ),
                         ),
                       ),
-                      if (description.isNotEmpty) ...[
+                      if (basicDescription.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
                         Text(strings.description, style: textTheme.titleMedium),
                         const SizedBox(height: AppSpacing.xSmall),
                         Text(
-                          description,
+                          basicDescription,
                           style: textTheme.bodyMedium?.copyWith(
                             color: AppColors.secondaryText,
                           ),
@@ -308,13 +343,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       // وبعدها «المواصفات» (sort_order=2) من الداشبورد،
                       // كل بلوك بعنوانه ونصه وصورته. الفاضي بيختفي
                       // تمامًا من غير أي placeholder.
-                      if (featuresBlock != null)
-                        _DescriptionBlock(
+                      _DescriptionBlock(
                           block: featuresBlock,
                           title: strings.isArabic ? 'المميزات' : 'Features',
                         ),
-                      if (specificationsBlock != null)
-                        _DescriptionBlock(
+                      _DescriptionBlock(
                           block: specificationsBlock,
                           title: strings.specifications,
                         ),
