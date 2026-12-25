@@ -191,16 +191,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           )
         : 0;
 
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            AppHeader(
-              title: strings.checkoutTitle,
-              showBack: true,
-              onBack: () => context.pop(),
-            ),
+            // مع الكيبورد: نخفي عنوان الصفحة عشان النموذج يفضل
+            // باين حوالين الحقل من غير تكبير أو إخفاء باقي البيانات.
+            if (!keyboardOpen)
+              AppHeader(
+                title: strings.checkoutTitle,
+                showBack: true,
+                onBack: () => context.pop(),
+              ),
             Expanded(
               child: lines.isEmpty
                   ? EmptyState(
@@ -452,20 +456,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: lines.isEmpty
+      bottomNavigationBar: lines.isEmpty || keyboardOpen
           ? null
           : SafeArea(
               top: false,
               child: Padding(
                 // زرار التأكيد يطلع فوق الكيبورد ويفضل باين
                 // أثناء الكتابة (الشريط السفلي ما بيترفعش لوحده).
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.medium,
-                  AppSpacing.medium,
-                  AppSpacing.medium,
-                  AppSpacing.medium +
-                      MediaQuery.viewInsetsOf(context).bottom,
-                ),
+                padding: const EdgeInsets.all(AppSpacing.medium),
                 child: PrimaryButton(
                   label: strings.sendOrder,
                   icon: Icons.chat_outlined,
@@ -493,7 +491,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }) {
     return TextFormField(
       // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
-      scrollPadding: const EdgeInsets.only(bottom: 160),
+      scrollPadding: const EdgeInsets.only(bottom: 24),
       key: fieldKey,
       controller: controller,
       validator: validator,

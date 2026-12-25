@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/providers/app_locale_provider.dart';
+import '../../../../app/providers/app_theme_provider.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_radii.dart';
@@ -47,6 +48,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _resolveStartupRoute() async {
     try {
       await ref.read(appLocaleProvider.notifier).restoreLocale();
+      await ref.read(appThemeModeProvider.notifier).restore();
       final onboardingCompleted = await ref
           .read(onboardingPreferencesRepositoryProvider)
           .hasCompletedOnboarding();

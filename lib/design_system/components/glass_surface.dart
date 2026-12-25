@@ -25,7 +25,7 @@ BoxDecoration glassDecoration({
   Color? borderColor,
   bool shadow = true,
 }) {
-  final base = tint ?? Colors.white;
+  final base = tint ?? (AppColors.isDark ? const Color(0xFF1B2925) : Colors.white);
   return BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topLeft,
@@ -103,7 +103,7 @@ class GlassBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

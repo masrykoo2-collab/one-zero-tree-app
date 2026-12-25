@@ -79,7 +79,7 @@ class StoreTopBar extends ConsumerWidget {
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white.withValues(alpha: 0.45),
                 foregroundColor: AppColors.primaryText,
-                side: const BorderSide(color: AppColors.glassBorder),
+                side: BorderSide(color: AppColors.glassBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),

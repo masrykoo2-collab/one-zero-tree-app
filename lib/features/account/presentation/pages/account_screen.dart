@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../app/providers/app_theme_provider.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/whatsapp_service.dart';
 import '../../../../design_system/components/glass_surface.dart';
@@ -1175,14 +1176,18 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : user == null
-                    ? Padding(
+                    ? ListView(
                         padding: const EdgeInsets.all(AppSpacing.medium),
-                        child: Text(
+                        children: [
+                          _ThemeModeCard(isArabic: ar),
+                          const SizedBox(height: AppSpacing.medium),
+                          Text(
                           t(
                             'سجل دخول الأول عشان تعدل إعدادات حسابك.',
                             'Sign in first to edit your account settings.',
                           ),
-                        ),
+                          ),
+                        ],
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(
@@ -1192,6 +1197,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                           AppSpacing.large,
                         ),
                         children: [
+                          _ThemeModeCard(isArabic: ar),
+                          const SizedBox(height: AppSpacing.small),
                           Container(
                             padding: const EdgeInsets.all(AppSpacing.large),
                             decoration: _cardDecoration(),
@@ -2323,6 +2330,65 @@ class _FloSocialButtonState extends State<_FloSocialButton> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// اختيار الوضع الليلي/الفاتح من إعدادات الحساب، وبيتحفظ ويسمع
+/// في التطبيق كله.
+class _ThemeModeCard extends ConsumerWidget {
+  const _ThemeModeCard({required this.isArabic});
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dark = ref.watch(appThemeModeProvider) == ThemeMode.dark;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.medium),
+      decoration: _cardDecoration(),
+      child: Row(
+        children: [
+          Icon(dark ? Icons.dark_mode : Icons.light_mode,
+              color: AppColors.primary),
+          const SizedBox(width: AppSpacing.small),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isArabic ? 'مظهر التطبيق' : 'App appearance',
+                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  dark
+                      ? (isArabic ? 'الوضع الليلي مفعّل' : 'Dark mode is on')
+                      : (isArabic ? 'الوضع الفاتح مفعّل' : 'Light mode is on'),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.secondaryText),
+                ),
+              ],
+            ),
+          ),
+          SegmentedButton<bool>(
+            key: const Key('theme-mode-toggle'),
+            segments: [
+              ButtonSegment(
+                value: false,
+                icon: const Icon(Icons.light_mode, size: 18),
+                label: Text(isArabic ? 'فاتح' : 'Light'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: const Icon(Icons.dark_mode, size: 18),
+                label: Text(isArabic ? 'ليلي' : 'Dark'),
+              ),
+            ],
+            selected: {dark},
+            onSelectionChanged: (selection) => ref
+                .read(appThemeModeProvider.notifier)
+                .setDark(selection.first),
+          ),
+        ],
       ),
     );
   }

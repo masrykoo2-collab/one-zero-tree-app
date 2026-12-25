@@ -299,7 +299,7 @@ class OrderTrackingCard extends StatelessWidget {
                   ),
                   padding: EdgeInsets.zero,
                   onPressed: () => _copyReference(context, ar),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.copy_outlined,
                     size: 16,
                     color: AppColors.secondaryText,
@@ -619,7 +619,7 @@ class _OverlappingTiles extends StatelessWidget {
               child: _Tile(
                 child: items.isNotEmpty
                     ? _tileContent(context, items[index])
-                    : const Icon(
+                    : Icon(
                         Icons.inventory_2_outlined,
                         size: 22,
                         color: AppColors.secondaryText,
