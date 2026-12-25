@@ -161,7 +161,7 @@ class _CategoryPickerPanel extends ConsumerWidget {
                       onPressed: () =>
                           Navigator.of(context, rootNavigator: true).pop(),
                       child: DecoratedBox(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.card,
                           shape: BoxShape.circle,
                         ),
@@ -238,7 +238,7 @@ class _CategoryPickerItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.background,
               shape: BoxShape.circle,
             ),

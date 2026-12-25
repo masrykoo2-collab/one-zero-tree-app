@@ -8,6 +8,8 @@ import '../design_system/components/glass_surface.dart';
 import '../design_system/theme/app_theme.dart';
 import '../features/products/application/catalog_providers.dart';
 import 'providers/app_locale_provider.dart';
+import 'providers/app_theme_provider.dart';
+import '../design_system/tokens/app_colors.dart';
 import 'router/app_router.dart';
 
 class OneZeroThreeApp extends ConsumerStatefulWidget {
@@ -53,11 +55,15 @@ class _OneZeroThreeAppState extends ConsumerState<OneZeroThreeApp>
   Widget build(BuildContext context) {
     final locale = ref.watch(appLocaleProvider);
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(appThemeModeProvider);
+    AppColors.isDark = themeMode == ThemeMode.dark;
 
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme(languageCode: locale.languageCode),
+      darkTheme: AppTheme.darkTheme(languageCode: locale.languageCode),
+      themeMode: themeMode,
       locale: locale,
       supportedLocales: AppConfig.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

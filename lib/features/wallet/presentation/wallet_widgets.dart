@@ -356,7 +356,7 @@ class WalletCheckoutCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _WalletSwitch(value: useWallet, enabled: enabled, onChanged: onChanged),
+                _WalletToggle(useWallet: useWallet, enabled: enabled, isArabic: strings.isArabic, onChanged: onChanged),
               ],
             ),
             if (useWallet) ...[
@@ -400,31 +400,77 @@ class WalletCheckoutCard extends StatelessWidget {
   }
 }
 
-/// مفتاح محفظة واضح احترافي: مسار ملوّن وحدود وأيقونة وحالة مكتوبة.
-class _WalletSwitch extends StatelessWidget {
-  const _WalletSwitch({required this.value, required this.enabled, required this.onChanged});
-  final bool value; final bool enabled; final ValueChanged<bool> onChanged;
-  @override Widget build(BuildContext context) {
-    final ar = AppStrings.of(context).isArabic;
-    return Semantics(toggled: value, button: true, label: ar ? 'استخدام رصيد المحفظة' : 'Use wallet balance',
-      child: InkWell(onTap: enabled ? () => onChanged(!value) : null, borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(duration: const Duration(milliseconds: 200), width: 92, height: 44,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999),
-            color: value ? AppColors.primary : const Color(0xFFE3E8E6),
-            border: Border.all(color: value ? AppColors.primary : const Color(0xFF9DB3AE), width: 1.5),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 6, offset: const Offset(0,2))]),
-          child: Stack(children: [
-            Align(alignment: value ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(value ? (ar?'مفعّل':'On') : (ar?'مقفول':'Off'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: value ? Colors.white : const Color(0xFF51635E))))),
-            AnimatedAlign(duration: const Duration(milliseconds: 200), curve: Curves.easeOut,
-              alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-              child: Container(width: 34, height: 34, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white,
-                boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0,1))]),
-                child: Icon(value ? Icons.check : Icons.close, size: 20,
-                  color: value ? AppColors.primary : const Color(0xFF7A8B86)))),
-          ]))));
+/// زرار تفعيل المحفظة بحواف واضحة.
+class _WalletToggle extends StatelessWidget {
+  const _WalletToggle({
+    required this.useWallet,
+    required this.enabled,
+    required this.isArabic,
+    required this.onChanged,
+  });
+
+  final bool useWallet;
+  final bool enabled;
+  final bool isArabic;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = useWallet ? AppColors.primary : const Color(0xFF5F726C);
+    return Semantics(
+      button: true,
+      toggled: useWallet,
+      label: isArabic ? 'استخدام رصيد المحفظة' : 'Use wallet balance',
+      child: InkWell(
+        key: const Key('wallet-toggle'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: enabled ? () => onChanged(!useWallet) : null,
+        child: Container(
+          width: 104,
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: useWallet
+                ? AppColors.primary
+                : (AppColors.isDark
+                      ? const Color(0xFF24332E)
+                      : const Color(0xFFE3E8E6)),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: border, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2)),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  useWallet ? Icons.check : Icons.close,
+                  size: 20,
+                  color: useWallet ? AppColors.primary : const Color(0xFF5F726C),
+                ),
+              ),
+              Text(
+                useWallet
+                    ? (isArabic ? 'مفعّل' : 'On')
+                    : (isArabic ? 'مقفول' : 'Off'),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: useWallet ? Colors.white : AppColors.primaryText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

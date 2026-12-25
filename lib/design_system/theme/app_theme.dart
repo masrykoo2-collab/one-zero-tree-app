@@ -6,14 +6,21 @@ import '../tokens/app_spacing.dart';
 import '../tokens/app_typography.dart';
 
 abstract final class AppTheme {
-  static ThemeData lightTheme({required String languageCode}) {
+  static ThemeData darkTheme({required String languageCode}) =>
+      _theme(languageCode: languageCode, dark: true);
+
+  static ThemeData lightTheme({required String languageCode}) =>
+      _theme(languageCode: languageCode, dark: false);
+
+  static ThemeData _theme({required String languageCode, required bool dark}) {
     final fontFamily = languageCode == 'ar'
         ? AppTypography.arabicFontFamily
         : AppTypography.englishFontFamily;
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: AppColors.lightScheme,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      colorScheme: dark ? AppColors.darkScheme : AppColors.lightScheme,
       // Transparent so the glass background gradient (GlassBackground in
       // the app builder) shows through every page.
       scaffoldBackgroundColor: Colors.transparent,
@@ -29,7 +36,7 @@ abstract final class AppTheme {
         bodyColor: AppColors.primaryText,
         displayColor: AppColors.primaryText,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: AppColors.primaryText,
         elevation: 0,
@@ -46,7 +53,7 @@ abstract final class AppTheme {
         elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.cardBorderRadius,
-          side: const BorderSide(color: AppColors.glassBorder),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -90,11 +97,11 @@ abstract final class AppTheme {
         contentPadding: const EdgeInsets.all(AppSpacing.medium),
         border: OutlineInputBorder(
           borderRadius: AppRadii.inputBorderRadius,
-          borderSide: const BorderSide(color: AppColors.glassBorder),
+          borderSide: BorderSide(color: AppColors.glassBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppRadii.inputBorderRadius,
-          borderSide: const BorderSide(color: AppColors.glassBorder),
+          borderSide: BorderSide(color: AppColors.glassBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadii.inputBorderRadius,
