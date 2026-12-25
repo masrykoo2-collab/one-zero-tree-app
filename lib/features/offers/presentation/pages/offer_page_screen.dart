@@ -145,7 +145,7 @@ class _OfferPageScreenState extends ConsumerState<OfferPageScreen> {
               padding: const EdgeInsets.only(top: 80),
               child: Column(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.hourglass_empty,
                     size: 56,
                     color: AppColors.secondaryText,

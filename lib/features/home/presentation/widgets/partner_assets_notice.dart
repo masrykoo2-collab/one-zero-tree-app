@@ -28,7 +28,7 @@ class PartnerAssetsNotice extends StatelessWidget {
               color: AppColors.background,
               borderRadius: AppRadii.buttonBorderRadius,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.storefront_outlined,
               color: AppColors.secondaryText,
             ),
