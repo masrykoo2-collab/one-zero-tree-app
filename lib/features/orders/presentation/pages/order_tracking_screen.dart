@@ -375,6 +375,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                 ),
                                 const SizedBox(height: AppSpacing.small),
                                 TextFormField(
+                                  // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+                                  scrollPadding: const EdgeInsets.only(
+                                    bottom: 160,
+                                  ),
                                   controller: _orderController,
                                   decoration: InputDecoration(
                                     labelText: strings.orderNumber,
@@ -383,6 +387,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                 ),
                                 const SizedBox(height: AppSpacing.small),
                                 TextFormField(
+                                  // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+                                  scrollPadding: const EdgeInsets.only(
+                                    bottom: 160,
+                                  ),
                                   controller: _phoneController,
                                   keyboardType: TextInputType.phone,
                                   decoration: InputDecoration(

@@ -197,6 +197,8 @@ class _WalletSectionState extends ConsumerState<WalletSection> {
               children: [
                 Expanded(
                   child: TextField(
+                    // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+                    scrollPadding: const EdgeInsets.only(bottom: 160),
                     controller: _codeController,
                     enabled: !_redeeming,
                     autocorrect: false,

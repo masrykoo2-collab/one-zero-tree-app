@@ -29,6 +29,8 @@ class AppSearchBar extends StatelessWidget {
     return Container(
       decoration: glassDecoration(borderRadius: AppRadii.inputBorderRadius),
       child: TextField(
+        // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+        scrollPadding: const EdgeInsets.only(bottom: 160),
         controller: controller,
         autofocus: autofocus,
         readOnly: readOnly,

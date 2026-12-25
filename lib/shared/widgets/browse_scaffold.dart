@@ -34,7 +34,17 @@ class _BrowseScaffoldState extends ConsumerState<BrowseScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    // أثناء الكتابة الكيبورد بياخد مساحة كبيرة، فالدوک يختفي
+    // عشان الحقل اللي بيكتب فيه يفضل باين.
+    final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboardOpen = keyboardHeight > 0;
+    final showBottomBar = widget.showBottomBar && !keyboardOpen;
     return Scaffold(
+      // الصفحات اللي جوه عندها Scaffold داخلي بيصغّر نفسه مع
+      // الكيبورد؛ لو الخارجي صغّر كمان، الكيبورد بيتحسب مرتين
+      // والمساحة الباينة بتختفي وبيطلع overflow (اسكرين آيفون
+      // أحمد 2026-12-24). الدوك بيختفي أثناء الكتابة أصلًا.
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -44,14 +54,22 @@ class _BrowseScaffoldState extends ConsumerState<BrowseScaffold> {
               child: MediaQuery.removePadding(
                 context: context,
                 removeTop: true,
-                removeBottom: widget.showBottomBar,
-                child: widget.child,
+                removeBottom: showBottomBar,
+                // الـScaffold الخارجي بيخفي viewInsets عن جسمه،
+                // فنرجعها للصفحة الداخلية عشان الـScaffold بتاعها
+                // يصغّر مرة واحدة وزرار التأكيد يطلع فوق الكيبورد.
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    viewInsets: EdgeInsets.only(bottom: keyboardHeight),
+                  ),
+                  child: widget.child,
+                ),
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: widget.showBottomBar
+      bottomNavigationBar: showBottomBar
           ? AppBottomNavigation(
               selectedIndex: _categoryPickerOpen ? 1 : widget.selectedIndex,
               cartCount: ref.watch(cartCountProvider),

@@ -457,7 +457,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.medium),
+                // زرار التأكيد يطلع فوق الكيبورد ويفضل باين
+                // أثناء الكتابة (الشريط السفلي ما بيترفعش لوحده).
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.medium,
+                  AppSpacing.medium,
+                  AppSpacing.medium,
+                  AppSpacing.medium +
+                      MediaQuery.viewInsetsOf(context).bottom,
+                ),
                 child: PrimaryButton(
                   label: strings.sendOrder,
                   icon: Icons.chat_outlined,
@@ -484,6 +492,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     int maxLines = 1,
   }) {
     return TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
       key: fieldKey,
       controller: controller,
       validator: validator,
