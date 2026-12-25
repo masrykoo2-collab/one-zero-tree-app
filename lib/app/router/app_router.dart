@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/account/presentation/pages/account_screen.dart';
+import '../../features/account/presentation/pages/auth_callback_screen.dart';
 import '../../features/account/presentation/pages/favorites_screen.dart';
 import '../../features/cart/presentation/pages/cart_screen.dart';
 import '../../features/categories/presentation/pages/categories_screen.dart';
@@ -23,24 +24,28 @@ import '../../features/search/presentation/pages/search_screen.dart';
 import '../../shared/widgets/browse_scaffold.dart';
 import '../../shared/widgets/double_back_exit.dart';
 import '../app_shell.dart';
+import 'auth_callback.dart';
 
-/// رجوع تسجيل الدخول (Google/Facebook) من المتصفح:
-/// `com.onezerothree.app://login-callback/?code=...`
-/// Supabase بيكمل الجلسة من الـdeep link نفسه بشكل مستقل عن الراوتر،
-/// فالراوتر لازم ما يعرضه كصفحة (كان بيطلع Page Not Found) ويرجع
-/// العميل لصفحة الحساب، وهي بتتحدث لوحدها أول ما الجلسة تكمل.
-String? authCallbackRedirect(Uri uri) {
-  final isCallback =
-      (uri.scheme == 'com.onezerothree.app' && uri.host == 'login-callback') ||
-      uri.path == '/login-callback';
-  return isCallback ? '/account' : null;
-}
+export 'auth_callback.dart';
+
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: SplashScreen.route,
     redirect: (context, state) => authCallbackRedirect(state.uri),
+    // الرجوع الحقيقي من المتصفح (deep link) بييجي كـlocation كامل
+    // بالمخطط، فبيفشل قبل ما الـredirect يشتغل وبيطلع Page Not Found.
+    // هنا بنمسكه ونحوّله لصفحة الرجوع بالكود.
+    onException: (context, state, router) {
+      final target = authCallbackRedirect(state.uri);
+      router.go(target ?? '/home');
+    },
     routes: [
+      GoRoute(
+        path: '/login-callback',
+        builder: (context, state) =>
+            AuthCallbackScreen(code: state.uri.queryParameters['code']),
+      ),
       GoRoute(
         path: SplashScreen.route,
         builder: (context, state) =>

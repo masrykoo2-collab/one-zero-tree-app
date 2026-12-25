@@ -192,6 +192,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         : 0;
 
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // وضع مضغوط مع الكيبورد: مسافات وحقول أصغر عشان يبان
+    // الحقل واللي حواليه، مش الحقل والكيبورد بس (سامسونج أحمد).
+    final gap = keyboardOpen ? AppSpacing.xSmall : AppSpacing.small;
+    final cardPadding = keyboardOpen ? AppSpacing.small : AppSpacing.medium;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -219,28 +223,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Form(
                         key: _formKey,
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(
+                          padding: EdgeInsets.fromLTRB(
                             AppSpacing.medium,
-                            AppSpacing.xSmall,
+                            keyboardOpen ? 0 : AppSpacing.xSmall,
                             AppSpacing.medium,
-                            AppSpacing.large,
+                            keyboardOpen ? AppSpacing.xSmall : AppSpacing.large,
                           ),
                           children: [
                             Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(
-                                  AppSpacing.medium,
-                                ),
+                                padding: EdgeInsets.all(cardPadding),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       strings.contactDetails,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge,
+                                      style: keyboardOpen
+                                          ? Theme.of(context)
+                                                .textTheme
+                                                .titleMedium
+                                          : Theme.of(context)
+                                                .textTheme
+                                                .titleLarge,
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     if (_isUsingSavedAddress) ...[
                                       Container(
                                         padding: const EdgeInsets.all(
@@ -284,7 +290,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: AppSpacing.small),
+                                      SizedBox(height: gap),
                                     ],
                                     _buildField(
                                       label: strings.fullName,
@@ -297,7 +303,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                       onChanged: (_) =>
                                           setState(_markAddressEdited),
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     _buildField(
                                       label: strings.phoneNumber,
                                       controller: _phoneController,
@@ -307,7 +313,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                       onChanged: (_) =>
                                           setState(_markAddressEdited),
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     Row(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
@@ -353,13 +359,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     _buildShippingNotice(
                                       strings,
                                       shippingQuote,
                                       shippingUnavailable,
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     _buildField(
                                       fieldKey: const Key(
                                         'checkout-detailed-address',
@@ -377,7 +383,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                       onChanged: (_) =>
                                           setState(_markAddressEdited),
                                     ),
-                                    const SizedBox(height: AppSpacing.small),
+                                    SizedBox(height: gap),
                                     _buildField(
                                       fieldKey: const Key(
                                         'checkout-courier-note',
@@ -393,7 +399,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                         key: const Key(
                                           'checkout-save-default-address',
                                         ),
-                                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              vertical: 6,
+                                            ),
                                         dense: false,
                                         minVerticalPadding: 10,
                                         controlAffinity:
@@ -422,7 +431,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.small),
+                            SizedBox(height: gap),
                             WalletCheckoutCard(
                               isSignedIn: isSignedIn,
                               balanceEgp: _walletBalance,
@@ -436,7 +445,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               isSignedIn: isSignedIn,
                               balanceEgp: _walletBalance,
                             ))
-                              const SizedBox(height: AppSpacing.small),
+                              SizedBox(height: gap),
                             _OrderSummary(
                               lines: lines,
                               subtotal: subtotal,
@@ -491,7 +500,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }) {
     return TextFormField(
       // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
-      scrollPadding: const EdgeInsets.only(bottom: 24),
+      // مساحة تحت الحقل عشان الحقل اللي بعده يبان معاه.
+      scrollPadding: const EdgeInsets.only(bottom: 96, top: 24),
       key: fieldKey,
       controller: controller,
       validator: validator,
@@ -501,6 +511,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       enabled: enabled && !_saving,
       maxLines: maxLines,
       decoration: InputDecoration(
+        isDense: MediaQuery.viewInsetsOf(context).bottom > 0,
+        contentPadding: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+            : null,
         labelText: label,
         hintText: hint,
         floatingLabelBehavior: hint == null
@@ -526,7 +540,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         key: ValueKey('${fieldKey.toString()}-$value-${items.length}'),
         initialValue: value,
         isExpanded: true,
-        decoration: InputDecoration(labelText: label, hintText: hint),
+        decoration: InputDecoration(
+          isDense: MediaQuery.viewInsetsOf(context).bottom > 0,
+          contentPadding: MediaQuery.viewInsetsOf(context).bottom > 0
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+              : null,
+          labelText: label,
+          hintText: hint,
+        ),
         items: [
           for (final item in items)
             DropdownMenuItem(value: item, child: Text(item)),
@@ -543,6 +564,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     bool shippingUnavailable,
   ) {
     final ar = strings.isArabic;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final String title;
     final String subtitle;
     if (shippingQuote != null) {
@@ -576,7 +598,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
     return Container(
       key: const Key('checkout-shipping-notice'),
-      padding: const EdgeInsets.all(AppSpacing.small),
+      padding: EdgeInsets.all(
+        keyboardOpen ? AppSpacing.xSmall : AppSpacing.small,
+      ),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(12),
@@ -602,12 +626,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xSmall / 2),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.secondaryText),
-                ),
+                if (!keyboardOpen) ...[
+                  const SizedBox(height: AppSpacing.xSmall / 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.secondaryText),
+                  ),
+                ],
               ],
             ),
           ),
