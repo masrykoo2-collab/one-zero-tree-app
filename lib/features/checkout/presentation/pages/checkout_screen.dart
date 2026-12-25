@@ -389,9 +389,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                         key: const Key(
                                           'checkout-save-default-address',
                                         ),
-                                        contentPadding: EdgeInsets.zero,
-                                        dense: true,
-                                        visualDensity: VisualDensity.compact,
+                                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                                        dense: false,
+                                        minVerticalPadding: 10,
                                         controlAffinity:
                                             ListTileControlAffinity.leading,
                                         value: _saveAsDefault,

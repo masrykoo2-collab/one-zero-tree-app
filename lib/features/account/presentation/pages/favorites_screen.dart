@@ -8,13 +8,12 @@ import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/account/application/favorites_provider.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
-import '../../../../features/cart/presentation/pages/cart_screen.dart'
-    show moneyText;
 import '../../../../features/products/application/catalog_providers.dart';
 import '../../../../features/products/domain/entities/product.dart';
 import '../../../../shared/widgets/app_header.dart';
 import '../../../../shared/widgets/app_image.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/product_price.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 
 class FavoritesScreen extends ConsumerWidget {
@@ -138,7 +137,7 @@ class _FavoriteProductCard extends StatelessWidget {
                 children: [
                   AppImage(
                     imageUrl: product.imageUrl,
-                    aspectRatio: 1.25,
+                    aspectRatio: 0.95,
                     fit: BoxFit.contain,
                     icon: Icons.devices_other_outlined,
                   ),
@@ -178,41 +177,21 @@ class _FavoriteProductCard extends StatelessWidget {
                   ),
                 ),
               Text(
-                product.nameFor(locale),
+                product.id.startsWith('used-') ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.3),
               ),
               const Spacer(),
-              Text(
-                moneyText(context, product.price),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xSmall / 2),
-              Text(
-                product.inStock ? strings.inStock : strings.outOfStock,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: product.inStock ? AppColors.primary : AppColors.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xSmall),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: product.inStock ? onAdd : null,
-                  icon: const Icon(Icons.add_shopping_cart, size: 18),
-                  label: Text(
-                    strings.addToCart,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  Expanded(child: ProductPrice(amount: product.price, emphasized: true)),
+                  const SizedBox(width: AppSpacing.xSmall),
+                  OutlinedButton(
+                    onPressed: product.inStock ? onAdd : null,
+                    child: Text(product.inStock ? strings.addToCart : strings.outOfStock, maxLines: 1),
                   ),
-                ),
+                ],
               ),
             ],
           ),

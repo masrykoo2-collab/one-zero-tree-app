@@ -56,7 +56,7 @@ class _ImagePlaceholder extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 88 || constraints.maxWidth < 80;
         return ColoredBox(
-          color: AppColors.background,
+          color: Colors.transparent,
           child: Center(
             child: loading
                 ? const SizedBox(

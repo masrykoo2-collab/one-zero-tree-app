@@ -238,7 +238,7 @@ void main() {
       );
       expect(find.textContaining('50 ج.م'), findsWidgets);
       expect(find.textContaining('265 ج.م'), findsOneWidget);
-      expect(find.byType(Switch), findsOneWidget);
+      expect(find.text('مفعّل'), findsOneWidget);
     });
   });
 

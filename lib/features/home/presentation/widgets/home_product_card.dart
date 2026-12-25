@@ -9,7 +9,6 @@ import '../../../../shared/widgets/app_image.dart';
 import '../../../../shared/widgets/add_to_cart_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/product_price.dart';
-import '../../../../shared/widgets/stock_badge.dart';
 
 class HomeProductCard extends StatelessWidget {
   const HomeProductCard({
@@ -30,7 +29,7 @@ class HomeProductCard extends StatelessWidget {
     return AppPressable(
       key: ValueKey<String>('home-product-${product.id}'),
       onPressed: onTap,
-      semanticLabel: product.nameFor(locale),
+      semanticLabel: product.id.startsWith('used-') ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
       borderRadius: AppRadii.cardBorderRadius,
       // Glass material without blur (cards repeat in scrolling rows).
       child: Container(
@@ -43,7 +42,7 @@ class HomeProductCard extends StatelessWidget {
             children: [
               AppImage(
                 imageUrl: product.imageUrl,
-                aspectRatio: 1.2,
+                aspectRatio: 0.95,
                 fit: BoxFit.contain,
                 icon: _categoryIcon(product.categoryId),
               ),
@@ -57,17 +56,15 @@ class HomeProductCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                product.nameFor(locale),
+                product.id.startsWith('used-') ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.3),
               ),
-              const SizedBox(height: AppSpacing.xSmall),
-              ProductPrice(amount: product.price, emphasized: true),
               const SizedBox(height: AppSpacing.xSmall),
               Row(
                 children: [
-                  Expanded(child: StockBadge(inStock: product.inStock)),
+                  Expanded(child: ProductPrice(amount: product.price, emphasized: true)),
                   const SizedBox(width: AppSpacing.xSmall),
                   AddToCartButton(
                     key: ValueKey<String>('home-add-${product.id}'),
