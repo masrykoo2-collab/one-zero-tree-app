@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../categories/domain/entities/product_category.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/product_content.dart';
 
 /// The real store catalog, loaded from the same Supabase project as the
 /// website (one catalog, one dashboard). Read-only with the publishable
@@ -12,15 +13,28 @@ class CatalogData {
     required this.categories,
     required this.products,
     this.loadError,
+    this.descriptionBlocks = const {},
+    this.homeProductLists = const HomeProductLists(),
   });
 
   const CatalogData.empty({this.loadError})
     : categories = const [],
-      products = const [];
+      products = const [],
+      descriptionBlocks = const {},
+      homeProductLists = const HomeProductLists();
 
   final List<ProductCategory> categories;
   final List<Product> products;
   final String? loadError;
+
+  /// بلوكات الوصف الإضافية لكل منتج (بسلاجه) من
+  /// product_description_blocks، مرتبة وجاهزة للعرض. فاضية لو
+  /// الجدول لسه مش موجود أو مفيهوش صفوف نشطة.
+  final Map<String, List<ProductDescriptionBlock>> descriptionBlocks;
+
+  /// اختيار الداشبورد اليدوي لريلات الهوم من home_product_lists.
+  /// قوائم فاضية = الريلات على ترتيبها التلقائي.
+  final HomeProductLists homeProductLists;
 
   Product? productById(String id) {
     for (final product in products) {
@@ -85,6 +99,96 @@ Future<List<Map<String, dynamic>>> _fetchAll(
   return rows;
 }
 
+/// جلب اختياري لجدول محتوى الداشبورد (بلوكات الوصف/ريلات الهوم):
+/// الجدول ممكن يكون لسه مش موجود أو فاضي، فأي خطأ بيرجع قائمة
+/// فاضية والتطبيق يكمل بسلوكه الحالي من غير ما الكتالوج يقع.
+/// الصفحات متسلسلة هنا لأن الجداول صغيرة، ولو الجدول مش موجود
+/// بيبقى طلب واحد فاشل بس.
+Future<List<Map<String, dynamic>>> _fetchOptional(
+  SupabaseClient client,
+  String table,
+  String columns, {
+  required String orderBy,
+}) async {
+  try {
+    const pageSize = 1000;
+    final rows = <Map<String, dynamic>>[];
+    for (var from = 0; ; from += pageSize) {
+      final page = await client
+          .from(table)
+          .select(columns)
+          .eq('is_active', true)
+          .order(orderBy)
+          .range(from, from + pageSize - 1);
+      final pageRows = page.cast<Map<String, dynamic>>();
+      rows.addAll(pageRows);
+      if (pageRows.length < pageSize) break;
+    }
+    return rows;
+  } catch (_) {
+    return const [];
+  }
+}
+
+int _sortOrderOf(Map<String, dynamic> row) {
+  final value = row['sort_order'];
+  if (value is num) return value.round();
+  return int.tryParse('${value ?? ''}') ?? 0;
+}
+
+/// صفوف product_description_blocks -> بلوكات كل منتج مرتبة
+/// بـsort_order، لحد 3، والبلوك الفاضي أو غير النشط بيعدّي.
+Map<String, List<ProductDescriptionBlock>> parseDescriptionBlocks(
+  List<Map<String, dynamic>> rows,
+) {
+  final bySlug = <String, List<ProductDescriptionBlock>>{};
+  for (final row in rows) {
+    if (row['is_active'] == false) continue;
+    final slug = (row['product_slug'] as String?)?.trim() ?? '';
+    if (slug.isEmpty) continue;
+    final imageUrl = AppConfig.absoluteImageUrl(row['image_url'] as String?);
+    final block = ProductDescriptionBlock(
+      sortOrder: _sortOrderOf(row),
+      bodyAr: (row['body_ar'] as String?) ?? '',
+      bodyEn: (row['body_en'] as String?) ?? '',
+      imageUrl: imageUrl.isEmpty ? null : imageUrl,
+    );
+    if (block.isEmpty) continue;
+    bySlug.putIfAbsent(slug, () => []).add(block);
+  }
+  return {
+    for (final entry in bySlug.entries)
+      entry.key:
+          (entry.value..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)))
+              .take(3)
+              .toList(growable: false),
+  };
+}
+
+/// صفوف home_product_lists -> سلاجز كل ريل بترتيب sort_order،
+/// من غير تكرار، والمفاتيح غير المعروفة بتعدّي.
+HomeProductLists parseHomeProductLists(List<Map<String, dynamic>> rows) {
+  final sorted = [...rows]
+    ..sort((a, b) => _sortOrderOf(a).compareTo(_sortOrderOf(b)));
+  final newArrivals = <String>[];
+  final bestSellers = <String>[];
+  for (final row in sorted) {
+    if (row['is_active'] == false) continue;
+    final slug = (row['product_slug'] as String?)?.trim() ?? '';
+    if (slug.isEmpty) continue;
+    final target = switch (row['list_key']) {
+      HomeProductLists.newArrivalsKey => newArrivals,
+      HomeProductLists.bestSellersKey => bestSellers,
+      _ => null,
+    };
+    if (target != null && !target.contains(slug)) target.add(slug);
+  }
+  return HomeProductLists(
+    newArrivals: List.unmodifiable(newArrivals),
+    bestSellers: List.unmodifiable(bestSellers),
+  );
+}
+
 Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
   final tableRows = await Future.wait([
     _fetchAll(
@@ -116,12 +220,28 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
       'product_id,url,is_primary,sort_order',
       orderBy: 'product_id,sort_order',
     ),
+    // محتوى الداشبورد الاختياري: جدول مش موجود/فاضي ما يوقعش
+    // تحميل الكتالوج، والواجهة ترجع لسلوكها الحالي.
+    _fetchOptional(
+      client,
+      'product_description_blocks',
+      'product_slug,sort_order,body_ar,body_en,image_url,is_active',
+      orderBy: 'product_slug,sort_order',
+    ),
+    _fetchOptional(
+      client,
+      'home_product_lists',
+      'list_key,product_slug,sort_order,is_active',
+      orderBy: 'list_key,sort_order',
+    ),
   ]);
   final categoryRows = tableRows[0];
   final brandRows = tableRows[1];
   final productRows = tableRows[2];
   final variantRows = tableRows[3];
   final imageRows = tableRows[4];
+  final descriptionBlockRows = tableRows[5];
+  final homeListRows = tableRows[6];
   final brandNames = {
     for (final b in brandRows)
       b['slug'] as String: (
@@ -211,7 +331,12 @@ Future<CatalogData> loadCatalogFromSupabase(SupabaseClient client) async {
       ),
   ];
 
-  return CatalogData(categories: categories, products: products);
+  return CatalogData(
+    categories: categories,
+    products: products,
+    descriptionBlocks: parseDescriptionBlocks(descriptionBlockRows),
+    homeProductLists: parseHomeProductLists(homeListRows),
+  );
 }
 
 /// Lightweight stock/price refresh: re-reads only the public variants

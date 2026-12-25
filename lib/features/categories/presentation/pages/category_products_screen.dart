@@ -131,6 +131,7 @@ class _CategoryProductsScreenState
               title: category.first.nameFor(locale),
               showBack: true,
               onBack: () => context.pop(),
+              compact: true,
             ),
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -143,7 +144,7 @@ class _CategoryProductsScreenState
                       ? '${filteredProducts.length} منتج'
                       : '${filteredProducts.length} products',
                   style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: AppColors.secondaryText),
+                      ?.copyWith(color: AppColors.secondaryText, fontSize: 12),
                 ),
               ),
             ),

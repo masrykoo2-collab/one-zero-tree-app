@@ -20,6 +20,7 @@ import '../../../../shared/widgets/responsive_content.dart';
 import '../../../../shared/widgets/stock_badge.dart';
 import '../../application/catalog_providers.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/product_content.dart';
 
 class ProductDetailsScreen extends ConsumerStatefulWidget {
   const ProductDetailsScreen({required this.productId, super.key});
@@ -127,6 +128,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 : rawDescription)
             .trim();
     final textTheme = Theme.of(context).textTheme;
+    final descriptionBlocks = ref.watch(
+      productDescriptionBlocksProvider(product.id),
+    );
     final selectableVariants = product.selectableVariants;
     final selectedVariant = _selectedVariant(product);
     final displayPrice = selectedVariant?.price ?? product.price;
@@ -273,6 +277,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       ],
                       const SizedBox(height: AppSpacing.large),
                       _VideoReviewBanner(product: product),
+                      // بلوكات الوصف الإضافية من الداشبورد (لحد 3):
+                      // بعد فيديو الشرح وقبل المنتجات المشابهة،
+                      // والفاضي منها ما بيظهرش.
+                      for (final block in descriptionBlocks)
+                        _DescriptionBlock(block: block),
                       if (similarProducts.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
                         Text(
@@ -903,6 +912,88 @@ class _VariantChip extends StatelessWidget {
             ? (selected ? AppColors.primary : AppColors.primaryText)
             : AppColors.secondaryText,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
+  }
+}
+
+/// بلوك وصف إضافي واحد: النص الأول وبعده صورة البانر بنفس
+/// نسبة أبعاد كفر الفيديو (16:9). اللي فاضي منهم ما بيظهرش،
+/// والصورة بتتحمل بأصلها من غير أي تصغير/ضغط.
+class _DescriptionBlock extends StatelessWidget {
+  const _DescriptionBlock({required this.block});
+
+  final ProductDescriptionBlock block;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final body = block.bodyFor(locale);
+    if (body.isEmpty && !block.hasImage) return const SizedBox.shrink();
+    return Column(
+      key: ValueKey<String>('product-description-block-${block.sortOrder}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (body.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.large),
+          Text(
+            body,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.secondaryText),
+          ),
+        ],
+        if (block.hasImage) ...[
+          const SizedBox(height: AppSpacing.small),
+          _DescriptionBlockBanner(
+            key: ValueKey<String>(
+              'product-description-banner-${block.sortOrder}',
+            ),
+            imageUrl: block.imageUrl!,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// صورة بانر البلوك في بوكس 16:9 زي كفر الفيديو بالظبط. لو
+/// الصورة وقعت البانر بيختفي بدل ما يسيب بوكس فاضي.
+class _DescriptionBlockBanner extends StatefulWidget {
+  const _DescriptionBlockBanner({required this.imageUrl, super.key});
+
+  final String imageUrl;
+
+  @override
+  State<_DescriptionBlockBanner> createState() =>
+      _DescriptionBlockBannerState();
+}
+
+class _DescriptionBlockBannerState extends State<_DescriptionBlockBanner> {
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_DescriptionBlockBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) _failed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return const SizedBox.shrink();
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.network(
+          widget.imageUrl,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !_failed) setState(() => _failed = true);
+            });
+            return const SizedBox.shrink();
+          },
+        ),
       ),
     );
   }
