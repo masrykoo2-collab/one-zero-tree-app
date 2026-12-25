@@ -20,10 +20,12 @@ class ProductPrice extends StatelessWidget {
     final strings = AppStrings.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final price = NumberFormat.decimalPattern(locale).format(amount);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(
+        Flexible(child: Text(
           price,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -34,8 +36,8 @@ class ProductPrice extends StatelessWidget {
                 )
               : Theme.of(context).textTheme.titleMedium
                     ?.copyWith(color: AppColors.primary),
-        ),
-        const SizedBox(height: AppSpacing.xSmall / 2),
+        )),
+        const SizedBox(width: AppSpacing.xSmall / 2),
         Text(
           strings.price,
           maxLines: 1,
@@ -44,6 +46,6 @@ class ProductPrice extends StatelessWidget {
               ?.copyWith(color: AppColors.secondaryText),
         ),
       ],
-    );
+    ));
   }
 }

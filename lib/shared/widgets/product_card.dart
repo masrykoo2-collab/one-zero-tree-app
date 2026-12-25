@@ -9,7 +9,6 @@ import '../../features/products/domain/entities/product.dart';
 import 'app_image.dart';
 import 'add_to_cart_button.dart';
 import 'product_price.dart';
-import 'stock_badge.dart';
 
 /// Product card matching the One Zero Three website: glass rounded card,
 /// real product image, brand, name, price, stock and an add-to-cart button.
@@ -50,16 +49,10 @@ class ProductCard extends StatelessWidget {
                   children: [
                     AppImage(
                       imageUrl: product.imageUrl,
-                      aspectRatio: 1.15,
+                      aspectRatio: 0.95,
                       fit: BoxFit.contain,
                       icon: Icons.devices_other_outlined,
                     ),
-                    if (!product.inStock)
-                      PositionedDirectional(
-                        top: AppSpacing.xSmall,
-                        start: AppSpacing.xSmall,
-                        child: StockBadge(inStock: product.inStock),
-                      ),
                     if (product.isBestSeller || product.isNew)
                       PositionedDirectional(
                         top: AppSpacing.xSmall,
@@ -98,28 +91,25 @@ class ProductCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xSmall / 2),
                 SizedBox(
-                  height: 42,
+                  height: 44,
                   child: Text(
-                    product.nameFor(locale),
+                    product.id.startsWith('used-') ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleSmall?.copyWith(height: 1.35),
+                     style: textTheme.titleMedium?.copyWith(height: 1.3, fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xSmall),
-                ProductPrice(amount: product.price, emphasized: true),
-                if (product.inStock) ...[
-                  const SizedBox(height: AppSpacing.xSmall),
-                  StockBadge(inStock: product.inStock),
-                ],
                 const Spacer(),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: AddToCartButton(
-                    key: ValueKey<String>('add-${product.id}'),
-                    enabled: product.inStock,
-                    onAdd: onAdd,
-                  ),
+                Row(
+                  children: [
+                    Expanded(child: ProductPrice(amount: product.price, emphasized: true)),
+                    const SizedBox(width: AppSpacing.xSmall),
+                    AddToCartButton(
+                      key: ValueKey<String>('add-${product.id}'),
+                      enabled: product.inStock,
+                      onAdd: onAdd,
+                    ),
+                  ],
                 ),
               ],
             ),

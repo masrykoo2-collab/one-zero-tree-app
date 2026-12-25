@@ -189,7 +189,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xSmall),
                       Text(
-                        product.nameFor(locale),
+                        isUsedIphone ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
                         style: textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -206,6 +206,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                   emphasized: true,
                                 ),
                               ),
+                              if (isUsedIphone) _UsedIphoneBadges(product: product),
+                              const SizedBox(width: AppSpacing.xSmall),
                               StockBadge(inStock: displayInStock),
                             ],
                           ),
@@ -366,6 +368,28 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
 /// ملخص جهاز الآيفون المستعمل مكان اختيار المقاس/اللون:
 /// المساحة، نسبة البطارية، ومعاه علبة ولا لأ — من مواصفات الجهاز نفسه.
+
+class _UsedIphoneBadges extends StatelessWidget {
+  const _UsedIphoneBadges({required this.product});
+  final Product product;
+  String? _spec(String label) { for (final spec in product.specifications) { if (spec.labelAr.trim() == label) return spec.valueAr.trim(); } return null; }
+  @override Widget build(BuildContext context) {
+    final storage = _spec('المساحة'); final battery = _spec('نسبة البطارية');
+    final storageLabel = storage == null ? null : '${storage.replaceAll(RegExp(r'[^0-9]'), '')}GB';
+    Widget badge(IconData icon, String label) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.10),
+        border: Border.all(color: AppColors.primary), borderRadius: AppRadii.pillBorderRadius),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 15, color: AppColors.primary), const SizedBox(width: 4),
+        Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800))]));
+    return Wrap(spacing: 6, runSpacing: 6, children: [
+      if (storageLabel != null && storageLabel != 'GB') badge(Icons.storage_outlined, storageLabel),
+      if (battery != null && battery.isNotEmpty) badge(Icons.battery_full_outlined, battery),
+    ]);
+  }
+}
+
 class _UsedIphoneSummary extends StatelessWidget {
   const _UsedIphoneSummary({required this.product});
 
@@ -459,8 +483,8 @@ class _ProductGalleryState extends State<_ProductGallery> {
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              SizedBox(
-                height: 320,
+              AspectRatio(
+                aspectRatio: 1,
                 child: PageView.builder(
                   controller: _controller,
                   itemCount: urls.length,
