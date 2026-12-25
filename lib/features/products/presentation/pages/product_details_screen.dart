@@ -131,6 +131,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final descriptionBlocks = ref.watch(
       productDescriptionBlocksProvider(product.id),
     );
+    // بلوك sort_order=1 هو «المميزات» وsort_order=2 هو «المواصفات»،
+    // تحت كفر/فيديو الشرح. الفاضي منهما ما بيظهرش خالص (لا عنوان
+    // ولا placeholder)، ومفيش أي محتوى افتراضي بديل.
+    ProductDescriptionBlock? blockForSortOrder(int sortOrder) {
+      for (final block in descriptionBlocks) {
+        if (block.sortOrder == sortOrder && !block.isEmpty) return block;
+      }
+      return null;
+    }
+
+    final featuresBlock = blockForSortOrder(1);
+    final specificationsBlock = blockForSortOrder(2);
     final selectableVariants = product.selectableVariants;
     final selectedVariant = _selectedVariant(product);
     final displayPrice = selectedVariant?.price ?? product.price;
@@ -189,7 +201,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xSmall),
                       Text(
-                        isUsedIphone ? product.nameFor(locale).replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '').trim() : product.nameFor(locale),
+                        isUsedIphone
+                            ? product
+                                  .nameFor(locale)
+                                  .replaceAll(RegExp(r'\s+\d+\s*GB.*$'), '')
+                                  .trim()
+                            : product.nameFor(locale),
                         style: textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -206,7 +223,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                   emphasized: true,
                                 ),
                               ),
-                              if (isUsedIphone) _UsedIphoneBadges(product: product),
+                              if (isUsedIphone)
+                                _UsedIphoneBadges(product: product),
                               const SizedBox(width: AppSpacing.xSmall),
                               if (displayInStock) StockBadge(inStock: true),
                             ],
@@ -286,17 +304,20 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       ],
                       const SizedBox(height: AppSpacing.large),
                       _VideoReviewBanner(product: product),
-                      // بلوكات الوصف الإضافية من الداشبورد (لحد 3):
-                      // بعد فيديو الشرح وقبل المنتجات المشابهة،
-                      // والفاضي منها ما بيظهرش.
-                      // لو الداشبورد لسه ما حطش بلوكات للمنتج، نعرض
-                      // بلوكين test افتراضيين (وصف + صورة test بنفس
-                      // مقاس كفر الفيديو) عشان الشكل يبقى باين،
-                      // وأول ما يتحط محتوى حقيقي بيحل محلهم.
-                      for (final block in descriptionBlocks.isEmpty
-                          ? _testDescriptionBlocks
-                          : descriptionBlocks)
-                        _DescriptionBlock(block: block),
+                      // تحت كفر/فيديو الشرح: «المميزات» (sort_order=1)
+                      // وبعدها «المواصفات» (sort_order=2) من الداشبورد،
+                      // كل بلوك بعنوانه ونصه وصورته. الفاضي بيختفي
+                      // تمامًا من غير أي placeholder.
+                      if (featuresBlock != null)
+                        _DescriptionBlock(
+                          block: featuresBlock,
+                          title: strings.isArabic ? 'المميزات' : 'Features',
+                        ),
+                      if (specificationsBlock != null)
+                        _DescriptionBlock(
+                          block: specificationsBlock,
+                          title: strings.specifications,
+                        ),
                       if (similarProducts.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
                         Text(
@@ -385,21 +406,52 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 class _UsedIphoneBadges extends StatelessWidget {
   const _UsedIphoneBadges({required this.product});
   final Product product;
-  String? _spec(String label) { for (final spec in product.specifications) { if (spec.labelAr.trim() == label) return spec.valueAr.trim(); } return null; }
-  @override Widget build(BuildContext context) {
-    final storage = _spec('المساحة'); final battery = _spec('نسبة البطارية');
-    final storageLabel = storage == null ? null : '${storage.replaceAll(RegExp(r'[^0-9]'), '')}GB';
+  String? _spec(String label) {
+    for (final spec in product.specifications) {
+      if (spec.labelAr.trim() == label) return spec.valueAr.trim();
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final storage = _spec('المساحة');
+    final battery = _spec('نسبة البطارية');
+    final storageLabel = storage == null
+        ? null
+        : '${storage.replaceAll(RegExp(r'[^0-9]'), '')}GB';
     Widget badge(IconData icon, String label) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.10),
-        border: Border.all(color: AppColors.primary), borderRadius: AppRadii.pillBorderRadius),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: AppColors.primary), const SizedBox(width: 4),
-        Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800))]));
-    return Wrap(spacing: 6, runSpacing: 6, children: [
-      if (storageLabel != null && storageLabel != 'GB') badge(Icons.storage_outlined, storageLabel),
-      if (battery != null && battery.isNotEmpty) badge(Icons.battery_full_outlined, battery),
-    ]);
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.10),
+        border: Border.all(color: AppColors.primary),
+        borderRadius: AppRadii.pillBorderRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppColors.primary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (storageLabel != null && storageLabel != 'GB')
+          badge(Icons.storage_outlined, storageLabel),
+        if (battery != null && battery.isNotEmpty)
+          badge(Icons.battery_full_outlined, battery),
+      ],
+    );
   }
 }
 
@@ -954,29 +1006,15 @@ class _VariantChip extends StatelessWidget {
   }
 }
 
-/// بلوكات test الافتراضية لما المنتج مالوش بلوكات من الداشبورد.
-const _testDescriptionBlocks = <ProductDescriptionBlock>[
-  ProductDescriptionBlock(
-    sortOrder: 1,
-    bodyAr: 'وصف المنتج (test): هنا هيتكتب وصف المنتج الأول.',
-    bodyEn: 'Product description (test): first description goes here.',
-    imageUrl: 'test-placeholder-1',
-  ),
-  ProductDescriptionBlock(
-    sortOrder: 2,
-    bodyAr: 'وصف المنتج التاني (test): هنا هيتكتب الوصف التاني.',
-    bodyEn: 'Second description (test): second description goes here.',
-    imageUrl: 'test-placeholder-2',
-  ),
-];
-
-/// بلوك وصف إضافي واحد: النص الأول وبعده صورة البانر بنفس
-/// نسبة أبعاد كفر الفيديو (16:9). اللي فاضي منهم ما بيظهرش،
+/// بلوك «المميزات»/«المواصفات» واحد: العنوان، وبعده النص، وبعده
+/// صورة البانر بنفس نسبة أبعاد كفر الفيديو (16:9). اللي فاضي من
+/// النص/الصورة ما بيظهرش، والبلوك الفاضي كله بيختفي بعنوانه،
 /// والصورة بتتحمل بأصلها من غير أي تصغير/ضغط.
 class _DescriptionBlock extends StatelessWidget {
-  const _DescriptionBlock({required this.block});
+  const _DescriptionBlock({required this.block, required this.title});
 
   final ProductDescriptionBlock block;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -987,8 +1025,10 @@ class _DescriptionBlock extends StatelessWidget {
       key: ValueKey<String>('product-description-block-${block.sortOrder}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: AppSpacing.large),
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
         if (body.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.large),
+          const SizedBox(height: AppSpacing.xSmall),
           Text(
             body,
             style: Theme.of(context).textTheme.bodyMedium
@@ -1033,47 +1073,6 @@ class _DescriptionBlockBannerState extends State<_DescriptionBlockBanner> {
   @override
   Widget build(BuildContext context) {
     if (_failed) return const SizedBox.shrink();
-    // صورة test الافتراضية: بوكس 16:9 زي كفر الفيديو بالظبط،
-    // مكتوب عليه TEST بوضوح لحد ما تتحط صورة حقيقية.
-    if (widget.imageUrl.startsWith('test-placeholder')) {
-      return AspectRatio(
-        aspectRatio: 16 / 9,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF0E7C86), Color(0xFF14B8A6)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-            ),
-            child: const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.image_outlined, size: 56, color: Colors.white),
-                  SizedBox(height: 8),
-                  Text(
-                    'TEST',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 4,
-                    ),
-                  ),
-                  Text(
-                    'صورة وصف افتراضية',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(
