@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../categories/domain/entities/product_category.dart';
 import '../data/repositories/supabase_catalog_repository.dart';
 import '../domain/entities/product.dart';
+import '../domain/entities/product_content.dart';
 import '../../offers/used_iphones.dart';
 
 /// Real catalog loaded in the background at startup from the
@@ -82,4 +83,19 @@ final categoryProductsProvider = Provider.family<List<Product>, String>(
       .watch(productsProvider)
       .where((p) => p.categoryId == categoryId)
       .toList(),
+);
+
+/// بلوكات الوصف الإضافية لمنتج (لحد 3، مرتبة) من الداشبورد.
+/// فاضية لو الجدول مش موجود/فاضي، فصفحة المنتج ما تعرضش حاجة.
+final productDescriptionBlocksProvider =
+    Provider.family<List<ProductDescriptionBlock>, String>(
+      (ref, productSlug) =>
+          ref.watch(catalogDataProvider).descriptionBlocks[productSlug] ??
+          const [],
+    );
+
+/// اختيار الداشبورد اليدوي لريلات الهوم؛ قوائم فاضية معناها
+/// الريلات على ترتيبها التلقائي.
+final homeProductListsProvider = Provider<HomeProductLists>(
+  (ref) => ref.watch(catalogDataProvider).homeProductLists,
 );

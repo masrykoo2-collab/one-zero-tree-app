@@ -9,6 +9,8 @@ import '../../../../design_system/tokens/app_radii.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../features/cart/presentation/add_to_cart.dart';
 import '../../../../features/products/application/catalog_providers.dart';
+import '../../../../features/products/domain/entities/product.dart';
+import '../../../../features/products/domain/entities/product_content.dart';
 import '../../../../shared/widgets/responsive_content.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/home_product_card.dart';
@@ -31,6 +33,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final categories = ref.watch(categoriesProvider);
     final products = ref.watch(productsProvider);
     final catalogLoading = ref.watch(catalogLoadingProvider);
+    final homeLists = ref.watch(homeProductListsProvider);
+    // ريلات الهوم: اختيار الداشبورد اليدوي بترتيبه لو موجود،
+    // وإلا الترتيب التلقائي الحالي لكل ريل.
+    final newArrivals = resolveHomeRailProducts(
+      products: products,
+      manualSlugs: homeLists.newArrivals,
+      automatic: automaticNewArrivals(products),
+    );
+    final bestSellers = resolveHomeRailProducts(
+      products: products,
+      manualSlugs: homeLists.bestSellers,
+      automatic: automaticBestSellers(products),
+    );
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return ResponsiveContent(
@@ -170,43 +185,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 )
               else
-                SizedBox(
-                  height: 398,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.medium,
-                      vertical: AppSpacing.xSmall,
+                _ProductRail(
+                  key: const ValueKey<String>('home-new-arrivals-rail'),
+                  products: newArrivals,
+                ),
+              // ريل الأكثر مبيعًا تحت وصل حديثًا في آخر الهوم،
+              // وبيختفي لو مفيش منتجات له (لا اختيار يدوي ولا
+              // منتجات معلّمة الأكثر مبيعًا).
+              if (bestSellers.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xLarge),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.medium,
+                  ),
+                  child: HomeSectionHeader(
+                    title: strings.sortBestSeller,
+                    onAction: () => context.go('/categories'),
+                    actionKey: const ValueKey<String>(
+                      'home-best-sellers-view-all',
                     ),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: products.length > 10 ? 10 : products.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: AppSpacing.small),
-                    itemBuilder: (context, index) {
-                      final sorted = [...products]
-                        ..sort((a, b) {
-                          int score(p) =>
-                              (p.isNew ? 4 : 0) +
-                              (p.isBestSeller ? 2 : 0) +
-                              (p.featured ? 1 : 0);
-                          return score(b).compareTo(score(a));
-                        });
-                      final product = sorted[index];
-                      return SizedBox(
-                        width: 214,
-                        child: HomeProductCard(
-                          product: product,
-                          onTap: () => context.push('/products/${product.id}'),
-                          onAdd: () => addProductToCart(context, ref, product),
-                        ),
-                      );
-                    },
                   ),
                 ),
+                _ProductRail(
+                  key: const ValueKey<String>('home-best-sellers-rail'),
+                  products: bestSellers,
+                ),
+              ],
               const SizedBox(height: AppSpacing.large),
               _Footer(isArabic: isArabic),
             ],
           ),
         ),
+    );
+  }
+}
+
+/// ريل منتجات أفقي في الهوم (وصل حديثًا/الأكثر مبيعًا) بنفس
+/// كارت ومقاسات الريل الأصلي.
+class _ProductRail extends ConsumerWidget {
+  const _ProductRail({required this.products, super.key});
+
+  final List<Product> products;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      height: 398,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.medium,
+          vertical: AppSpacing.xSmall,
+        ),
+        scrollDirection: Axis.horizontal,
+        itemCount: products.length,
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpacing.small),
+        itemBuilder: (context, index) {
+          final product = products[index];
+          return SizedBox(
+            width: 214,
+            child: HomeProductCard(
+              product: product,
+              onTap: () => context.push('/products/${product.id}'),
+              onAdd: () => addProductToCart(context, ref, product),
+            ),
+          );
+        },
+      ),
     );
   }
 }
