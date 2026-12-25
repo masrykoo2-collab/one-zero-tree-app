@@ -326,7 +326,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
         top: false,
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.medium),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.card,
             border: Border(top: BorderSide(color: AppColors.cardBorder)),
           ),
