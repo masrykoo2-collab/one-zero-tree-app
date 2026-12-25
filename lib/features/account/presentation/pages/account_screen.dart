@@ -257,6 +257,8 @@ class _AuthFormsState extends State<_AuthForms> {
     ValueChanged<String>? onFieldSubmitted,
   }) {
     return TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
       controller: controller,
       validator: validator,
       keyboardType: keyboardType,
@@ -860,7 +862,9 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
         ),
         child: Form(
           key: _formKey,
-          child: Column(
+          // الشيت يسكرول مع الكيبورد بدل ما الحقول تختفي وراه.
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -884,6 +888,8 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
               ),
               const SizedBox(height: AppSpacing.medium),
               TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 enabled: !_codeSent,
@@ -898,6 +904,8 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
               if (_codeSent) ...[
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _codeController,
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
@@ -914,6 +922,8 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
                 ),
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _passwordController,
                   obscureText: true,
                   decoration: InputDecoration(
@@ -947,6 +957,7 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
                   child: Text(_t('إرسال كود جديد', 'Send a new code')),
                 ),
             ],
+            ),
           ),
         ),
       ),
@@ -1221,6 +1232,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                                   ),
                                   const SizedBox(height: AppSpacing.medium),
                                   TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                                     controller: _nameController,
                                     textInputAction: TextInputAction.next,
                                     decoration: InputDecoration(
@@ -1239,6 +1252,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                                   ),
                                   const SizedBox(height: AppSpacing.small),
                                   TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                                     controller: _phoneController,
                                     keyboardType: TextInputType.phone,
                                     textInputAction: TextInputAction.next,
@@ -1262,6 +1277,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                                   ),
                                   const SizedBox(height: AppSpacing.small),
                                   TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                                     controller: _emailController,
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
@@ -1881,6 +1898,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 ),
                 const SizedBox(height: AppSpacing.medium),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _nameController,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
@@ -1893,6 +1912,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 ),
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
@@ -1962,6 +1983,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 ),
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _streetController,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
@@ -1977,6 +2000,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 ),
                 const SizedBox(height: AppSpacing.small),
                 TextFormField(
+      // الحقل يفضل باين فوق الكيبورد مع مساحة لزرار التأكيد.
+      scrollPadding: const EdgeInsets.only(bottom: 160),
                   controller: _landmarkController,
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(

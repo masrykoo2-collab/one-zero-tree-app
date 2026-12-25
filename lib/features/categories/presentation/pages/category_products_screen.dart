@@ -31,6 +31,23 @@ class _CategoryProductsScreenState
     extends ConsumerState<CategoryProductsScreen> {
   String? _selectedBrand;
   _CategorySort _sort = _CategorySort.all;
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _selectSort(_CategorySort sort) {
+    setState(() => _sort = sort);
+    // Refresh to the first product whenever a filter/sort is chosen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(CategoryProductsScreen oldWidget) {
@@ -180,7 +197,7 @@ class _CategoryProductsScreenState
                       child: BrandChip(
                         label: option.$2,
                         selected: _sort == option.$1,
-                        onSelected: (_) => setState(() => _sort = option.$1),
+                        onSelected: (_) => _selectSort(option.$1),
                       ),
                     ),
                 ],
@@ -196,10 +213,10 @@ class _CategoryProductsScreenState
                       actionLabel: strings.isArabic
                           ? 'مسح الفلاتر'
                           : 'Clear filters',
-                      onAction: () => setState(() {
-                        _selectedBrand = null;
-                        _sort = _CategorySort.all;
-                      }),
+                      onAction: () {
+                        setState(() => _selectedBrand = null);
+                        _selectSort(_CategorySort.all);
+                      },
                     )
                   : ResponsiveContent(
                       maxWidth: 900,
@@ -217,6 +234,7 @@ class _CategoryProductsScreenState
                           final itemExtent =
                               ((tileWidth - AppSpacing.small * 2) / 1.15) + 258;
                           return GridView.builder(
+                            controller: _scrollController,
                             padding: const EdgeInsets.fromLTRB(
                               AppSpacing.medium,
                               0,

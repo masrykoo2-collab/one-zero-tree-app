@@ -80,6 +80,8 @@ class _AppShellState extends ConsumerState<AppShell> {
           };
 
     // Top store bar and bottom Dock on every shell page, account too.
+    // Dock hides while typing so the focused field stays visible.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -95,30 +97,32 @@ class _AppShellState extends ConsumerState<AppShell> {
             ],
           ),
         ),
-        bottomNavigationBar: AppBottomNavigation(
-          selectedIndex: activeIndex,
-          cartCount: ref.watch(cartCountProvider),
-          onSelected: (index) {
-            if (index == 2) {
-              _openWhatsApp(context);
-              return;
-            }
-            if (index == 1) {
-              _openCategoryPicker(context);
-              return;
-            }
-            final branchIndex = switch (index) {
-              0 => 0,
-              3 => 2,
-              _ => 3,
-            };
-            widget.navigationShell.goBranch(
-              branchIndex,
-              initialLocation:
-                  branchIndex == widget.navigationShell.currentIndex,
-            );
-          },
-        ),
+        bottomNavigationBar: keyboardOpen
+            ? null
+            : AppBottomNavigation(
+                selectedIndex: activeIndex,
+                cartCount: ref.watch(cartCountProvider),
+                onSelected: (index) {
+                  if (index == 2) {
+                    _openWhatsApp(context);
+                    return;
+                  }
+                  if (index == 1) {
+                    _openCategoryPicker(context);
+                    return;
+                  }
+                  final branchIndex = switch (index) {
+                    0 => 0,
+                    3 => 2,
+                    _ => 3,
+                  };
+                  widget.navigationShell.goBranch(
+                    branchIndex,
+                    initialLocation:
+                        branchIndex == widget.navigationShell.currentIndex,
+                  );
+                },
+              ),
       ),
     );
   }
