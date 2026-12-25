@@ -49,7 +49,7 @@ class ProductCard extends StatelessWidget {
                   children: [
                     AppImage(
                       imageUrl: product.imageUrl,
-                      aspectRatio: 0.95,
+                      aspectRatio: 0.82,
                       fit: BoxFit.contain,
                       icon: Icons.devices_other_outlined,
                     ),
@@ -111,6 +111,19 @@ class ProductCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (!product.inStock) ...[
+                  const SizedBox(height: AppSpacing.xSmall),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      strings.isArabic ? 'نفد من المخزون' : 'Out of stock',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
