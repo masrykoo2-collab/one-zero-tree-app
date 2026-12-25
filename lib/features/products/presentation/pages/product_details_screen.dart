@@ -289,7 +289,13 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       // بلوكات الوصف الإضافية من الداشبورد (لحد 3):
                       // بعد فيديو الشرح وقبل المنتجات المشابهة،
                       // والفاضي منها ما بيظهرش.
-                      for (final block in descriptionBlocks)
+                      // لو الداشبورد لسه ما حطش بلوكات للمنتج، نعرض
+                      // بلوكين test افتراضيين (وصف + صورة test بنفس
+                      // مقاس كفر الفيديو) عشان الشكل يبقى باين،
+                      // وأول ما يتحط محتوى حقيقي بيحل محلهم.
+                      for (final block in descriptionBlocks.isEmpty
+                          ? _testDescriptionBlocks
+                          : descriptionBlocks)
                         _DescriptionBlock(block: block),
                       if (similarProducts.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
@@ -948,6 +954,22 @@ class _VariantChip extends StatelessWidget {
   }
 }
 
+/// بلوكات test الافتراضية لما المنتج مالوش بلوكات من الداشبورد.
+const _testDescriptionBlocks = <ProductDescriptionBlock>[
+  ProductDescriptionBlock(
+    sortOrder: 1,
+    bodyAr: 'وصف المنتج (test): هنا هيتكتب وصف المنتج الأول.',
+    bodyEn: 'Product description (test): first description goes here.',
+    imageUrl: 'test-placeholder-1',
+  ),
+  ProductDescriptionBlock(
+    sortOrder: 2,
+    bodyAr: 'وصف المنتج التاني (test): هنا هيتكتب الوصف التاني.',
+    bodyEn: 'Second description (test): second description goes here.',
+    imageUrl: 'test-placeholder-2',
+  ),
+];
+
 /// بلوك وصف إضافي واحد: النص الأول وبعده صورة البانر بنفس
 /// نسبة أبعاد كفر الفيديو (16:9). اللي فاضي منهم ما بيظهرش،
 /// والصورة بتتحمل بأصلها من غير أي تصغير/ضغط.
@@ -1011,6 +1033,47 @@ class _DescriptionBlockBannerState extends State<_DescriptionBlockBanner> {
   @override
   Widget build(BuildContext context) {
     if (_failed) return const SizedBox.shrink();
+    // صورة test الافتراضية: بوكس 16:9 زي كفر الفيديو بالظبط،
+    // مكتوب عليه TEST بوضوح لحد ما تتحط صورة حقيقية.
+    if (widget.imageUrl.startsWith('test-placeholder')) {
+      return AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF0E7C86), Color(0xFF14B8A6)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+            ),
+            child: const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.image_outlined, size: 56, color: Colors.white),
+                  SizedBox(height: 8),
+                  Text(
+                    'TEST',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 4,
+                    ),
+                  ),
+                  Text(
+                    'صورة وصف افتراضية',
+                    style: TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(

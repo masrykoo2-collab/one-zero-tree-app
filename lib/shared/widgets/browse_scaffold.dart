@@ -49,7 +49,8 @@ class _BrowseScaffoldState extends ConsumerState<BrowseScaffold> {
         bottom: false,
         child: Column(
           children: [
-            const StoreTopBar(),
+            // مع الكيبورد الشريط العلوي بياكل من مساحة النموذج.
+            if (!keyboardOpen) const StoreTopBar(),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
