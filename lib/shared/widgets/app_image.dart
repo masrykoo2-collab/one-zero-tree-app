@@ -10,6 +10,7 @@ class AppImage extends StatelessWidget {
     this.aspectRatio = 1,
     this.fit = BoxFit.cover,
     this.icon = Icons.image_outlined,
+    this.memCacheWidth = 800,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class AppImage extends StatelessWidget {
   final double aspectRatio;
   final BoxFit fit;
   final IconData icon;
+  final int memCacheWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class AppImage extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: fit,
-                memCacheWidth: 800,
+                memCacheWidth: memCacheWidth,
                 placeholder: (context, url) => const _ImagePlaceholder(
                   icon: Icons.image_outlined,
                   loading: true,
@@ -56,7 +58,7 @@ class _ImagePlaceholder extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 88 || constraints.maxWidth < 80;
         return ColoredBox(
-          color: Colors.transparent,
+          color: AppColors.background,
           child: Center(
             child: loading
                 ? const SizedBox(

@@ -83,10 +83,10 @@ void main() {
   });
 
   testWidgets(
-    'sort1 المميزات then sort2 المواصفات under video, text + image each',
+    'sort1 المميزات, sort2 المواصفات, sort3 الاستخدامات, full-width designs',
     (tester) async {
-      // الترتيب في القائمة معكوس قصدًا: العرض لازم يبقى sort1 ثم sort2،
-      // وأي sort تاني ما يظهرش.
+      // الترتيب في القائمة معكوس قصدًا: العرض لازم يبقى sort1 ثم
+      // sort2 ثم sort3 (الاستخدامات).
       final catalog = _catalogWithBlocks(const [
         ProductDescriptionBlock(
           sortOrder: 2,
@@ -95,7 +95,7 @@ void main() {
         ),
         ProductDescriptionBlock(
           sortOrder: 3,
-          bodyAr: 'بلوك إضافي لا يجب أن يظهر.',
+          bodyAr: 'يستخدم في البيت والمكتب والرحلات.',
           imageUrl: 'https://images.example.com/product-extra.jpg',
         ),
         ProductDescriptionBlock(
@@ -120,20 +120,22 @@ void main() {
 
       expect(find.text(_featuresBody), findsOneWidget);
       expect(find.text(_specificationsBody), findsOneWidget);
-      expect(find.text('بلوك إضافي لا يجب أن يظهر.'), findsNothing);
+      expect(find.text('الاستخدامات'), findsOneWidget);
+      expect(find.text('يستخدم في البيت والمكتب والرحلات.'), findsOneWidget);
       expect(find.text('TEST'), findsNothing);
 
-      // صورة كل بلوك بنفس نسبة كفر الفيديو 16:9.
-      for (final sortOrder in [1, 2]) {
+      // كل تصميم بعرض الشاشة الكامل (390) كامل من غير قص:
+      // الصورة التجريبية مربعة فارتفاعها قد عرضها بالظبط.
+      for (final sortOrder in [1, 2, 3]) {
         final banner = tester.getSize(
-          find.byKey(ValueKey('product-description-banner-$sortOrder')),
+          find.descendant(
+            of: find.byKey(ValueKey('product-description-banner-$sortOrder')),
+            matching: find.byType(Image),
+          ),
         );
-        expect(banner.width / banner.height, closeTo(16 / 9, 0.01));
+        expect(banner.width, closeTo(390, 0.01));
+        expect(banner.height, closeTo(390, 0.01));
       }
-      expect(
-        find.byKey(const ValueKey('product-description-banner-3')),
-        findsNothing,
-      );
 
       await tester.scrollUntilVisible(
         find.text('المواصفات'),

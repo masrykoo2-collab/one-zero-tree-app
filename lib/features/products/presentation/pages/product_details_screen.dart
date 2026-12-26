@@ -134,7 +134,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     // كل منتج ظاهر له مميزات ومواصفات بتصميم: الافتراضي من وصف
     // المنتج الحقيقي ومواصفاته وصوره (من غير اختراع)، ومحتوى
     // الداشبورد (sort 1/2) يغطي الافتراضي حقل بحقل.
-    final fIdx = description.indexOf(RegExp(r'أهم المميزات|المميزات والمواصفات'));
+    final fIdx = description.indexOf(
+      RegExp(r'أهم المميزات|المميزات والمواصفات'),
+    );
     final sIdx = description.indexOf('المواصفات', fIdx < 0 ? 0 : fIdx);
     final basicDescription =
         (fIdx > 0 ? description.substring(0, fIdx) : description).trim();
@@ -145,8 +147,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final parsedFeatures = fIdx >= 0
         ? clean(description.substring(fIdx, sIdx > fIdx ? sIdx : null))
         : '';
-    final parsedSpecs =
-        sIdx >= 0 ? clean(description.substring(sIdx)) : '';
+    final parsedSpecs = sIdx >= 0 ? clean(description.substring(sIdx)) : '';
     final specText = product.specifications
         .map((e) => '${e.labelFor(locale)}: ${e.valueFor(locale)}')
         .join('\n');
@@ -171,6 +172,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       parsedFeatures.isNotEmpty ? parsedFeatures : basicDescription,
       imgAt(1),
     );
+    // بلوك الاستخدامات (sort_order=3) من الداشبورد بس، من غير
+    // افتراضي مخترع: لو مش موجود في قاعدة البيانات ما يظهرش.
+    ProductDescriptionBlock? usesBlock;
+    for (final b in descriptionBlocks) {
+      if (b.sortOrder == 3 && !b.isEmpty) usesBlock = b;
+    }
     final specificationsBlock = merged(
       2,
       parsedSpecs.isNotEmpty
@@ -344,12 +351,17 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       // كل بلوك بعنوانه ونصه وصورته. الفاضي بيختفي
                       // تمامًا من غير أي placeholder.
                       _DescriptionBlock(
-                          block: featuresBlock,
-                          title: strings.isArabic ? 'المميزات' : 'Features',
-                        ),
+                        block: featuresBlock,
+                        title: strings.isArabic ? 'المميزات' : 'Features',
+                      ),
                       _DescriptionBlock(
-                          block: specificationsBlock,
-                          title: strings.specifications,
+                        block: specificationsBlock,
+                        title: strings.specifications,
+                      ),
+                      if (usesBlock != null)
+                        _DescriptionBlock(
+                          block: usesBlock,
+                          title: strings.isArabic ? 'الاستخدامات' : 'Uses',
                         ),
                       if (similarProducts.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.large),
@@ -595,6 +607,9 @@ class _ProductGalleryState extends State<_ProductGallery> {
                       aspectRatio: 0.88,
                       fit: BoxFit.contain,
                       icon: Icons.devices_other_outlined,
+                      // الصورة المعزولة الأصلية 1600px: فك تشفيرها
+                      // كاملة من غير تصغير.
+                      memCacheWidth: 1600,
                     ),
                   ),
                 ),
@@ -1039,8 +1054,8 @@ class _VariantChip extends StatelessWidget {
   }
 }
 
-/// بلوك «المميزات»/«المواصفات» واحد: العنوان، وبعده النص، وبعده
-/// صورة البانر بنفس نسبة أبعاد كفر الفيديو (16:9). اللي فاضي من
+/// بلوك «المميزات»/«المواصفات»/«الاستخدامات» واحد: العنوان، وبعده
+/// النص، وبعده التصميم بعرض الشاشة الكامل كامل من غير قص. اللي فاضي من
 /// النص/الصورة ما بيظهرش، والبلوك الفاضي كله بيختفي بعنوانه،
 /// والصورة بتتحمل بأصلها من غير أي تصغير/ضغط.
 class _DescriptionBlock extends StatelessWidget {
@@ -1082,8 +1097,8 @@ class _DescriptionBlock extends StatelessWidget {
   }
 }
 
-/// صورة بانر البلوك في بوكس 16:9 زي كفر الفيديو بالظبط. لو
-/// الصورة وقعت البانر بيختفي بدل ما يسيب بوكس فاضي.
+/// تصميم البلوك بعرض الشاشة الكامل حافة لحافة وبأبعاده الأصلية.
+/// لو الصورة وقعت البانر بيختفي بدل ما يسيب بوكس فاضي.
 class _DescriptionBlockBanner extends StatefulWidget {
   const _DescriptionBlockBanner({required this.imageUrl, super.key});
 
@@ -1106,21 +1121,30 @@ class _DescriptionBlockBannerState extends State<_DescriptionBlockBanner> {
   @override
   Widget build(BuildContext context) {
     if (_failed) return const SizedBox.shrink();
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.network(
-          widget.imageUrl,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && !_failed) setState(() => _failed = true);
-            });
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
+    // التصميم بعرض الشاشة الكامل حافة لحافة: بيكسر هوامش الصفحة
+    // (16 من كل ناحية)، كامل من غير قص ولا جوانب بيضا ولا إطار،
+    // وبنسبة أبعاده الأصلية زي ما هو من غير أي ضغط.
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final factor = constraints.maxWidth > 0
+            ? screenWidth / constraints.maxWidth
+            : 1.0;
+        return FractionallySizedBox(
+          widthFactor: factor,
+          child: Image.network(
+            widget.imageUrl,
+            width: screenWidth,
+            fit: BoxFit.fitWidth,
+            errorBuilder: (context, error, stackTrace) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && !_failed) setState(() => _failed = true);
+              });
+              return const SizedBox.shrink();
+            },
+          ),
+        );
+      },
     );
   }
 }
